@@ -2,9 +2,9 @@
 Contributors: mehul0810
 Tags: preview, draft preview, preview link, share draft, public preview
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -135,6 +135,9 @@ Production ZIP files are built from the source repository with:
 The release artifact includes compiled assets, Composer autoload files, `composer.json`, plugin PHP, languages, readme, and license files. Development files such as `node_modules`, source assets, CI configuration, tests, and build tooling are excluded from production ZIP files.
 
 == Changelog ==
+
+= 1.1.2 =
+* Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links.
 
 = 1.1.1 =
 * Fixed false success messages for reviewer responses and preserved edits when a submission needs to be retried.
