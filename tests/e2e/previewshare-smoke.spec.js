@@ -1192,7 +1192,7 @@ test( 'revoking all links clears the editor URL and sharing toggle', async ( {
 					response.request().method() === 'POST'
 			),
 			page
-				.getByRole( 'button', { name: 'Revoke all' } )
+				.getByRole( 'button', { name: 'Revoke all', exact: true } )
 				.press( 'Enter' ),
 		] );
 		expect( revokedResponse.status() ).toBe( 200 );
