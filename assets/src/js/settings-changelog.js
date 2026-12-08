@@ -6,6 +6,16 @@ export function Changelog( { wp, installedVersion, intro } ) {
 	const { Icon } = wp.components;
 	const entries = [
 		{
+			version: '1.1.2',
+			summary: __( 'Preview link controls', 'previewshare' ),
+			items: [
+				__(
+					'Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links.',
+					'previewshare'
+				),
+			],
+		},
+		{
 			version: '1.1.1',
 			summary: __(
 				'Safer reviews and faster link management',

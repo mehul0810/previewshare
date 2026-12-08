@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: PreviewShare 1.1.1\n"
+"Project-Id-Version: PreviewShare 1.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/previewshare\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1588,4 +1588,12 @@ msgstr ""
 
 #: assets/src/js/settings-changelog.js:43
 msgid "Added WordPress language pack support for the settings screen, editor controls, and preview link messages."
+msgstr ""
+
+#: assets/src/js/settings-changelog.js:10
+msgid "Preview link controls"
+msgstr ""
+
+#: assets/src/js/settings-changelog.js:12
+msgid "Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links."
 msgstr ""

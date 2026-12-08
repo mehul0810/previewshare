@@ -12,7 +12,7 @@ import {
 } from '@wordpress/editor';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Fragment, useState, useEffect } from '@wordpress/element';
-import { useSelect, useDispatch } from '@wordpress/data';
+import { select as selectData, useSelect, useDispatch } from '@wordpress/data';
 import { Button, ToggleControl, TextControl } from './wp-components';
 import { copy } from '@wordpress/icons';
 import {
@@ -364,8 +364,10 @@ const PreviewSharePanel = () => {
 
 			const res = await wp.apiFetch( options );
 			setTokenMeta( res );
+			return res;
 		} catch {
 			setTokenMeta( null );
+			return null;
 		}
 	};
 
@@ -385,7 +387,6 @@ const PreviewSharePanel = () => {
 			await generatePreviewUrl( { copy: true } );
 		} else {
 			await revokePreviewUrl();
-			setPreviewUrl( '' );
 		}
 	};
 
@@ -493,7 +494,20 @@ const PreviewSharePanel = () => {
 			}
 
 			await wp.apiFetch( fetchOptions );
-			await fetchTokenMeta();
+			// The old URL is no longer usable. Keep sharing enabled if a
+			// link created concurrently survived the server's snapshot.
+			setPreviewUrl( '' );
+			const refreshed = await fetchTokenMeta();
+			if ( refreshed?.meta?.active_count === 0 ) {
+				editPost( {
+					meta: {
+						...selectData( 'core/editor' ).getEditedPostAttribute(
+							'meta'
+						),
+						_previewshare_enabled: false,
+					},
+				} );
+			}
 			notify( 'success', __( 'Preview links revoked.', 'previewshare' ) );
 		} catch {
 			notify(

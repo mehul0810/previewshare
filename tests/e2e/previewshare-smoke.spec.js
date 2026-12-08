@@ -1147,6 +1147,82 @@ if ( ! empty( $links ) ) { fwrite( STDERR, 'Concurrent generation fixture did no
 	await anonymousContext.close();
 } );
 
+test( 'revoking all links clears the editor URL and sharing toggle', async ( {
+	page,
+	admin,
+	requestUtils,
+	browser,
+	baseURL,
+} ) => {
+	const post = await requestUtils.createPost( {
+		title: `PreviewShare revoke all ${ Date.now() }`,
+		content: 'Synthetic revoke all draft.',
+		status: 'draft',
+	} );
+	createdPostIds.add( post.id );
+
+	await visitEditor( admin, post.id );
+	await ensurePreviewSharePanelOpen( page );
+	const [ generatedResponse ] = await Promise.all( [
+		page.waitForResponse( isGeneratePreviewResponse ),
+		page.getByRole( 'button', { name: 'Generate & copy' } ).click(),
+	] );
+	expect( generatedResponse.status() ).toBe( 200 );
+	const { url } = await generatedResponse.json();
+	const previewUrl = resolvePreviewUrlForTestServer( url, baseURL );
+	await expectPreviewUrlVisible( page, url );
+	await expect(
+		page.getByRole( 'checkbox', { name: 'Enable Public Preview' } )
+	).toBeChecked();
+
+	const anonymousContext = await browser.newContext( {
+		baseURL,
+		storageState: { cookies: [], origins: [] },
+	} );
+	try {
+		const anonymous = await anonymousContext.newPage();
+		expect( ( await anonymous.goto( previewUrl ) ).status() ).toBe( 200 );
+		const [ revokedResponse ] = await Promise.all( [
+			page.waitForResponse(
+				( response ) =>
+					responseMatchesRoute(
+						response,
+						'/previewshare/v1/v2/revoke'
+					) &&
+					response.request().method() === 'POST'
+			),
+			page
+				.getByRole( 'button', { name: 'Revoke all' } )
+				.press( 'Enter' ),
+		] );
+		expect( revokedResponse.status() ).toBe( 200 );
+		await expect(
+			page.getByRole( 'textbox', { name: 'Preview URL' } )
+		).toHaveCount( 0 );
+		await expect(
+			page.getByRole( 'button', { name: 'Copy preview URL' } )
+		).toHaveCount( 0 );
+		await expect(
+			page.getByRole( 'checkbox', { name: 'Enable Public Preview' } )
+		).not.toBeChecked();
+		expect( ( await anonymous.goto( previewUrl ) ).status() ).toBe( 410 );
+		await expect(
+			anonymous.getByText( 'Synthetic revoke all draft.', { exact: true } )
+		).toHaveCount( 0 );
+
+		await visitEditor( admin, post.id );
+		await ensurePreviewSharePanelOpen( page );
+		await expect(
+			page.getByRole( 'checkbox', { name: 'Enable Public Preview' } )
+		).not.toBeChecked();
+		await expect(
+			page.getByRole( 'textbox', { name: 'Preview URL' } )
+		).toHaveCount( 0 );
+	} finally {
+		await anonymousContext.close();
+	}
+} );
+
 test( 'anonymous reviewers can send comments by keyboard and expired links reject responses', async ( {
 	page,
 	admin,
