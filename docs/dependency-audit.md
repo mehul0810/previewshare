@@ -1,5 +1,18 @@
 # Dependency Audit Notes
 
+## Maintaining the development overrides
+
+Some overrides in `package.json` select versions outside their parent's declared range. Recheck them when updating the parent. Remove an override when the parent resolves a compatible fixed version on its own, then repeat the affected check on the minimum supported Node.js version.
+
+| Parent | Override | Behavior to check |
+| --- | --- | --- |
+| `simple-git@3` | `@simple-git/argv-parser` | Fetch and check out a local Git source twice through `wp-env`. |
+| `sockjs@0.3.24` | `websocket-driver` | Exchange a message through a local SockJS WebSocket connection. |
+| `@wordpress/scripts` | `adm-zip` | Create a ZIP with `wp-scripts plugin-zip` and verify its contents. |
+| `get-uri@6` | `basic-ftp` | Retrieve a synthetic file from a loopback FTP server through `get-uri`. |
+
+The parser override leaves `simple-git` on major version 3. The locked `wp-env` calls the CommonJS export as a function. Before moving to `simple-git` 4, verify that the parent supports its named export and still runs on the project's minimum Node.js version.
+
 ## Historical npm audit snapshot
 
 This section records the review of PR #60 on 2026-09-08. The counts describe the exact lockfile revisions below, not the current dependency graph or present security status.
