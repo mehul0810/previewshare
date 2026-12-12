@@ -35,6 +35,7 @@ on:
         options:
           - latest
           - '5.8.17'
+          - '7.2'
   push:
     branches:
       - main
@@ -255,7 +256,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wp_version: ${{ github.event_name == 'pull_request' && fromJSON('["5.8.17", "7.1.2"]') || fromJSON(format('["{0}"]', github.event.inputs.wp_version || 'latest')) }}
+        wp_version: ${{ github.event_name == 'pull_request' && fromJSON('["5.8.17", "7.2"]') || fromJSON(format('["{0}"]', github.event.inputs.wp_version || 'latest')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup PHP

@@ -1147,6 +1147,66 @@ if ( ! empty( $links ) ) { fwrite( STDERR, 'Concurrent generation fixture did no
 	await anonymousContext.close();
 } );
 
+test( 'publishing a draft redirects its preview link to the public permalink', async ( {
+	page,
+	admin,
+	requestUtils,
+	browser,
+	baseURL,
+} ) => {
+	const content = 'Synthetic draft for the published preview handoff.';
+	const post = await requestUtils.createPost( {
+		title: `PreviewShare publishing handoff ${ Date.now() }`,
+		content,
+		status: 'draft',
+	} );
+	createdPostIds.add( post.id );
+
+	await visitEditor( admin, post.id );
+	await ensurePreviewSharePanelOpen( page );
+	const [ generatedResponse ] = await Promise.all( [
+		page.waitForResponse( isGeneratePreviewResponse ),
+		page.getByRole( 'button', { name: 'Generate & copy' } ).click(),
+	] );
+	expect( generatedResponse.status() ).toBe( 200 );
+	const generated = await generatedResponse.json();
+	const previewUrl = resolvePreviewUrlForTestServer( generated.url, baseURL );
+
+	const anonymousContext = await browser.newContext( {
+		baseURL,
+		storageState: { cookies: [], origins: [] },
+	} );
+	try {
+		const anonymous = await anonymousContext.newPage();
+		const draftResponse = await anonymous.goto( previewUrl );
+		expect( draftResponse.status() ).toBe( 200 );
+		await expect( anonymous.getByText( content, { exact: true } ) ).toBeVisible();
+
+		const published = await requestUtils.rest( {
+			path: `/wp/v2/posts/${ post.id }`,
+			method: 'POST',
+			data: { status: 'publish' },
+		} );
+		expect( published.status ).toBe( 'publish' );
+		const permalink = resolvePreviewUrlForTestServer( published.link, baseURL );
+		const redirect = await anonymousContext.request.get( previewUrl, {
+			maxRedirects: 0,
+		} );
+		expect( redirect.status() ).toBe( 302 );
+		expect( redirect.headers().location ).toBe( permalink );
+		const redirectParams = new URL( redirect.headers().location )
+			.searchParams;
+		expect( redirectParams.has( 'previewshare_token' ) ).toBe( false );
+		expect( redirectParams.has( 'preview' ) ).toBe( false );
+
+		const publicResponse = await anonymous.goto( permalink );
+		expect( publicResponse.status() ).toBe( 200 );
+		await expect( anonymous.getByText( content, { exact: true } ) ).toBeVisible();
+	} finally {
+		await anonymousContext.close();
+	}
+} );
+
 test( 'revoking all links clears the editor URL and sharing toggle', async ( {
 	page,
 	admin,
