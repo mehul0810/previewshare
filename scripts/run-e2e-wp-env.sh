@@ -6,14 +6,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 node "${ROOT_DIR}/scripts/e2e-fixture.js" assert-no-target-overrides
 
-if ! command -v wp-env >/dev/null 2>&1; then
-	if [ -x "./node_modules/.bin/wp-env" ]; then
-		PATH="$(pwd)/node_modules/.bin:${PATH}"
-	else
-		echo "wp-env is not installed. Run npm ci before npm run test:e2e." >&2
-		exit 1
-	fi
+if [ ! -x "${ROOT_DIR}/node_modules/.bin/wp-env" ]; then
+	echo 'Run npm ci to install the locked wp-env before starting the fixture.' >&2
+	exit 1
 fi
+export PATH="${ROOT_DIR}/node_modules/.bin:${PATH}"
 
 if [ ! -f "vendor/autoload.php" ]; then
 	if ! command -v composer >/dev/null 2>&1; then

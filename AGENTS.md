@@ -24,7 +24,7 @@ Daily WordPress scheduled cleanup deletes responses and identity older than 90 d
 
 ## Local setup and commands
 
-Requirements: PHP 8.0+, Composer 2, Node.js 20.19+, npm, and Docker for WordPress `wp-env` runtime/browser fixtures. The plugin itself requires WordPress 5.8+; package headers are the compatibility source of truth.
+Requirements: PHP 8.0+, Composer 2, Node.js 24.18+, npm, and Docker for WordPress `wp-env` runtime/browser fixtures. The plugin itself requires WordPress 5.8+; package headers are the compatibility source of truth.
 
 Install exact locked development dependencies with `composer install` and `npm ci`. Do not borrow another checkout's `node_modules` or build release assets from an unverified dependency tree.
 

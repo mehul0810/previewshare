@@ -4,7 +4,7 @@ Thanks for helping improve PreviewShare. Keep changes focused and preserve the p
 
 ## Set up
 
-Use PHP 8.0 or later, Composer 2, Node.js 20.19 or later, and npm. Docker is required for the repository-owned WordPress runtime and browser fixtures.
+Use PHP 8.0 or later, Composer 2, Node.js 24.18 or later, and npm. Docker is required for the repository-owned WordPress runtime and browser fixtures.
 
 ```sh
 composer install

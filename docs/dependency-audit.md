@@ -6,12 +6,11 @@ Some overrides in `package.json` select versions outside their parent's declared
 
 | Parent | Override | Behavior to check |
 | --- | --- | --- |
-| `simple-git@3` | `@simple-git/argv-parser` | Fetch and check out a local Git source twice through `wp-env`. |
 | `sockjs@0.3.24` | `websocket-driver` | Exchange a message through a local SockJS WebSocket connection. |
 | `@wordpress/scripts` | `adm-zip` | Create a ZIP with `wp-scripts plugin-zip` and verify its contents. |
 | `get-uri@6` | `basic-ftp` | Retrieve a synthetic file from a loopback FTP server through `get-uri`. |
 
-The parser override leaves `simple-git` on major version 3. The locked `wp-env` calls the CommonJS export as a function. Before moving to `simple-git` 4, verify that the parent supports its named export and still runs on the project's minimum Node.js version.
+The WordPress test environment uses the named export from `simple-git` 4. Its Playground dependencies require Node.js 24.18 or later. Keep the Node.js version in `.nvmrc` in sync with the lockfile when updating the build. Run the Abilities, MySQL and browser fixtures through the locally installed `wp-env` to test the full upgrade.
 
 ## Historical npm audit snapshot
 

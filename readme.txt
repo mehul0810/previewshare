@@ -4,7 +4,7 @@ Tags: preview, draft preview, preview link, share draft, public preview
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -129,12 +129,19 @@ The public source repository is available at https://github.com/mehul0810/previe
 
 Production ZIP files are built from the source repository with:
 
-`npm install`
+`npm ci`
 `npm run plugin-zip`
 
 The release artifact includes compiled assets, Composer autoload files, `composer.json`, plugin PHP, languages, readme, and license files. Development files such as `node_modules`, source assets, CI configuration, tests, and build tooling are excluded from production ZIP files.
 
 == Changelog ==
+
+= 1.1.3 =
+* Made large preview link lists load faster on MySQL.
+* The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails.
+* Fixed missing backslashes in reviewer names and feedback.
+* Updated open review histories after revoking a link so recent feedback stays visible.
+* Fixed failed link list requests appearing as empty results in the REST and Abilities APIs.
 
 = 1.1.2 =
 * Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links.

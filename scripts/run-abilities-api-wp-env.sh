@@ -10,16 +10,13 @@ WP_ENV_HOME="${WP_ENV_HOME:-${RUNNER_TEMP:-/tmp}/previewshare-abilities-${WORDPR
 export WP_ENV_HOME
 export WP_ENV_CORE="WordPress/WordPress#${WORDPRESS_VERSION}"
 
-if command -v wp-env >/dev/null 2>&1; then
-	WP_ENV_COMMAND=( wp-env )
-elif [ -x "${ROOT_DIR}/node_modules/.bin/wp-env" ]; then
-	WP_ENV_COMMAND=( "${ROOT_DIR}/node_modules/.bin/wp-env" )
-else
-	WP_ENV_COMMAND=( npx --yes --package=@wordpress/env@10.39.0 wp-env )
+if [ ! -x "${ROOT_DIR}/node_modules/.bin/wp-env" ]; then
+	echo 'Run npm ci to install the locked wp-env before starting the fixture.' >&2
+	exit 1
 fi
 
 run_wp_env() {
-	"${WP_ENV_COMMAND[@]}" "$@"
+	"${ROOT_DIR}/node_modules/.bin/wp-env" "$@"
 }
 
 cd "${RUNTIME_DIR}"
