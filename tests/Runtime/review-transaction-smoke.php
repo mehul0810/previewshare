@@ -68,6 +68,8 @@ if ( 'legacy-zero' === $mode ) {
 }
 
 if ( 'write' === $mode || 'exit-after-commit' === $mode ) {
+	$name    = 'Synthetic\\reviewer';
+	$comment = 'Check C:\\docs\\draft and "quoted" text.';
 	$generic = static function (): void {
 		throw new RuntimeException( 'Unexpected generic WordPress review save hook.' );
 	};
@@ -76,11 +78,12 @@ if ( 'write' === $mode || 'exit-after-commit' === $mode ) {
 	$calls = 0;
 	add_action(
 		'previewshare_review_response_accepted',
-		static function ( int $review_id, int $parent, string $hash, string $kind ) use ( &$calls, $check, $email, $id, $link, $marker, $mode ): void {
+		static function ( int $review_id, int $parent, string $hash, string $kind ) use ( &$calls, $check, $email, $id, $link, $marker, $mode, $name, $comment ): void {
 			++$calls;
 			$check( $parent === $id && $hash === $link && 'comment' === $kind, 'Accepted hook arguments changed.' );
 			$check( (string) $review_id === get_option( $marker ), 'Accepted hook did not see the committed receipt.' );
 			$check( (int) get_post_field( 'post_parent', $review_id ) === $parent && $email === get_post_meta( $review_id, '_previewshare_reviewer_email', true ), 'Accepted hook did not see the committed review and email.' );
+			$check( $name === get_post_meta( $review_id, '_previewshare_reviewer_name', true ) && $comment === get_post_field( 'post_content', $review_id ), 'The committed review changed a literal backslash or quote.' );
 			if ( 'exit-after-commit' === $mode ) {
 				exit( 75 );
 			}
@@ -88,7 +91,7 @@ if ( 'write' === $mode || 'exit-after-commit' === $mode ) {
 		10,
 		4
 	);
-	$result = $service->create_response( $id, $link, str_repeat( 'b', 64 ), 'comment', 'Synthetic reviewer', $email, 'Synthetic feedback', $key );
+	$result = $service->create_response( $id, $link, str_repeat( 'b', 64 ), 'comment', $name, $email, $comment, $key );
 	$check( is_int( $result ) ? 1 === $calls : 0 === $calls, 'Accepted hook fired more than once or before commit.' );
 	echo wp_json_encode( [ 'result' => is_wp_error( $result ) ? $result->get_error_code() : 'accepted', 'accepted_hooks' => $calls ] ), PHP_EOL;
 	return;

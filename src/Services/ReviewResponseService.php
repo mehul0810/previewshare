@@ -175,7 +175,7 @@ final class ReviewResponseService {
 				'post_date_gmt'   => $created_gmt,
 				'post_parent'     => $post_id,
 				'post_title'      => __( 'PreviewShare review response', 'previewshare' ),
-				'post_content'    => $comment,
+				'post_content'    => wp_slash( $comment ),
 				'comment_status'  => 'closed',
 				'ping_status'     => 'closed',
 			],
@@ -208,7 +208,7 @@ final class ReviewResponseService {
 				if ( '' !== $denial ) {
 					return $this->rollback_response( $review_id, $option_name, $reservation_id, ReviewSubmissionAccess::error( $denial ) );
 				}
-			} elseif ( ! add_post_meta( $review_id, $key, $value, true ) ) {
+			} elseif ( ! add_post_meta( $review_id, $key, wp_slash( $value ), true ) ) {
 				return $this->rollback_response( $review_id, $option_name, $reservation_id );
 			}
 		}

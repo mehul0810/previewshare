@@ -128,6 +128,7 @@ class ReviewResponseServiceTest extends TestCase {
 		Functions\when( 'wp_cache_get' )->justReturn( false );
 		Functions\when( 'get_posts' )->justReturn( [] );
 		Functions\when( '__' )->returnArg( 1 );
+		Functions\when( 'wp_slash' )->alias( 'addslashes' );
 		Functions\when( 'is_wp_error' )->alias(
 			static function ( $value ): bool {
 				return $value instanceof WP_Error;
@@ -628,6 +629,34 @@ class ReviewResponseServiceTest extends TestCase {
 			'reviewer@example.test',
 			'Please revise.',
 			'request'
+		);
+
+		self::assertSame( 77, $result );
+	}
+
+	public function test_legacy_response_preserves_literal_backslashes(): void {
+		$name    = 'Reviewer\\Name "quoted"';
+		$comment = 'Check C:\\docs\\draft and "quoted" text.';
+		Functions\expect( 'current_time' )->once()->andReturn( '2026-09-25 18:00:00' );
+		Functions\expect( 'get_date_from_gmt' )->once()->andReturn( '2026-09-25 23:30:00' );
+		Functions\expect( 'wp_insert_post' )->once()->andReturnUsing(
+			static function ( array $data ) use ( $comment ): int {
+				self::assertSame( $comment, stripslashes( $data['post_content'] ) );
+				return 77;
+			}
+		);
+		Functions\expect( 'add_post_meta' )->times( 6 )->andReturnUsing(
+			static function ( int $id, string $key, string $value ) use ( $name ): bool {
+				if ( '_previewshare_reviewer_name' === $key ) {
+					self::assertSame( $name, stripslashes( $value ) );
+				}
+				return true;
+			}
+		);
+		Functions\expect( 'do_action' )->once();
+
+		$result = ( new ReviewResponseService() )->create_response(
+			42, 'link', 'version', 'comment', $name, 'reviewer@example.test', $comment, 'request'
 		);
 
 		self::assertSame( 77, $result );

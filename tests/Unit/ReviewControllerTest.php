@@ -219,6 +219,7 @@ class ReviewControllerTest extends TestCase {
 		Functions\when( 'get_transient' )->justReturn( 0 );
 		Functions\when( 'set_transient' )->justReturn( true );
 		Functions\when( 'wp_unslash' )->returnArg( 1 );
+		Functions\when( 'wp_slash' )->alias( 'addslashes' );
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
 		Functions\when( 'get_posts' )->justReturn( [] );
 		Functions\when( 'sanitize_email' )->returnArg( 1 );

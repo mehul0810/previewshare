@@ -46,11 +46,11 @@ final class ReviewWriteStore {
 			$title                          = __( 'PreviewShare review response', 'previewshare' );
 			$guid_base                      = home_url( '/?post_type=previewshare_review&p=' );
 			$author                         = get_current_user_id();
-			$content                        = wp_unslash( $comment );
+			$content                        = $comment;
 			$supported_types                = \previewshare_get_supported_post_types();
 			$has_identity                   = '' !== $metadata['_previewshare_reviewer_name'] && '' !== $metadata['_previewshare_reviewer_email'];
 			$values                         = array_map(
-				static fn( string $value ): string => (string) maybe_serialize( wp_unslash( $value ) ),
+				static fn( string $value ): string => (string) maybe_serialize( $value ),
 				$metadata
 			);
 			[ $options, $posts, $postmeta ] = array_map( [ $connection, 'quote_identifier' ], $tables );
