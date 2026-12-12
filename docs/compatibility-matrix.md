@@ -89,6 +89,12 @@ candidate outside approved proof channels.
   link revision, view-count updates, expiry caused by time passing, or changes
   to related posts and reviews. Use **Refresh preview links** to reload current
   data. The page/total API remains available for existing integrations.
+- A cursor page reads the current total, change check and up to 101 detail
+  rows in one statement. The summary still examines all matching links.
+  Standard MySQL and MariaDB connections sum the 32-digit revision as an
+  exact decimal. SQLite and other database adapters use four integer sums.
+  Switching between these calculations, including during an upgrade, can
+  trigger a refresh. Finish updating all application servers if this repeats.
 
 ## Reviewer submission writes
 

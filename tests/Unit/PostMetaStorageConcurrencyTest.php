@@ -503,6 +503,8 @@ class PostMetaStorageConcurrencyTest extends TestCase {
 
 /** In-memory database for existing-row CAS and detail inventory queries. */
 class StorageConcurrencyDatabase {
+	public $last_result = [];
+	public $last_error = '';
 	public $col_reads = 0;
 	public $fail_cas = false;
 	public $postmeta = 'wp_postmeta';
@@ -522,6 +524,14 @@ class StorageConcurrencyDatabase {
 
 	public function query( string $prepared ) {
 		[ $sql, $args ] = unserialize( $prepared );
+		if ( str_starts_with( $sql, 'SELECT COUNT(*) AS total' ) ) {
+			$this->last_result = [ (object) [ 'total' => count( $this->get_results( $prepared, ARRAY_A ) ) ] ];
+			return 1;
+		}
+		if ( str_starts_with( $sql, 'SELECT pm.post_id' ) ) {
+			$this->last_result = array_map( static fn( array $row ): object => (object) $row, $this->get_results( $prepared, ARRAY_A ) );
+			return count( $this->last_result );
+		}
 		if ( str_contains( $sql, 'SET sharing.meta_value' ) ) {
 			return $this->disable_sharing( $sql, $args );
 		}
@@ -564,7 +574,7 @@ class StorageConcurrencyDatabase {
 
 	public function get_var( string $prepared ): int {
 		[ $sql, $args ] = unserialize( $prepared );
-		return false !== strpos( $sql, 'COUNT(*)' ) ? count( $this->get_results( $prepared, ARRAY_A ) ) : ( isset( $this->meta[ $args[0] ] ) ? 123 : 0 );
+		return isset( $this->meta[ $args[0] ] ) ? 123 : 0;
 	}
 
 	public function get_results( string $prepared, string $output ): array {

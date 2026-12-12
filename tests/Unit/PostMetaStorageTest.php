@@ -688,7 +688,10 @@ class PostMetaStorageTest extends TestCase {
 		$this->assertSame( 'Link 100', $items[0]['label'] );
 		$this->assertSame( 100, $items[0]['view_count'] );
 		$this->assertSame( [ '\_previewshare\_token:%', 'revision', 100, 100 ], $fake_wpdb->last_result_args );
-		$this->assertSame( 1, $fake_wpdb->get_results_calls );
+		$this->assertSame( 1, $fake_wpdb->fast_list_calls );
+		$this->assertSame( 0, $fake_wpdb->count_calls );
+		$this->assertStringContainsString( 'ORDER BY pm.meta_id DESC LIMIT %d OFFSET %d', $fake_wpdb->last_result_query );
+		$this->assertStringContainsString( 'WHERE p.ID = pm.post_id) <> %s', $fake_wpdb->last_result_query );
 	}
 
 	public function test_count_tokens_uses_scalar_detail_meta_query_without_loading_rows(): void {
@@ -718,8 +721,9 @@ class PostMetaStorageTest extends TestCase {
 
 		$this->assertSame( 1, $count );
 		$this->assertSame( [ '\_previewshare\_token:%', 'revision' ], $fake_wpdb->last_var_args );
-		$this->assertSame( 0, $fake_wpdb->get_results_calls );
-		$this->assertSame( 1, $fake_wpdb->get_var_calls );
+		$this->assertSame( 0, $fake_wpdb->fast_list_calls );
+		$this->assertSame( 1, $fake_wpdb->count_calls );
+		$this->assertStringContainsString( 'SELECT COUNT(*) AS total', $fake_wpdb->last_result_query );
 	}
 
 	public function test_checked_inventory_distinguishes_failures_from_empty_results(): void {
@@ -777,8 +781,8 @@ class PostMetaStorageTest extends TestCase {
 		$this->assertSame( 'expired', $expired['items'][0]['status'] );
 		$this->assertSame( 1, $revoked['total'] );
 		$this->assertSame( 'revoked', $revoked['items'][0]['status'] );
-		$this->assertSame( 0, $fake_wpdb->get_results_calls );
-		$this->assertSame( 0, $fake_wpdb->get_var_calls );
+		$this->assertSame( 2, $fake_wpdb->fast_list_calls );
+		$this->assertSame( 2, $fake_wpdb->count_calls );
 		$this->assertStringContainsString( 'INSTR(REVERSE(pm.meta_value)', $fake_wpdb->last_result_query );
 		$this->assertStringContainsString( 'SUBSTR(pm.meta_value', $fake_wpdb->last_result_query );
 		$this->assertStringContainsString( 'SUBSTR(pm.meta_value, 1 - INSTR(REVERSE(pm.meta_value)', $fake_wpdb->last_result_query );
@@ -1049,10 +1053,7 @@ class FakePreviewShareWpdb {
 	public $posts = 'wp_posts';
 
 	/** @var int */
-	public $get_results_calls = 0;
-
-	/** @var int */
-	public $get_var_calls = 0;
+	public $count_calls = 0;
 
 	/** @var list<mixed> */
 	public $last_result_args = [];
@@ -1062,9 +1063,6 @@ class FakePreviewShareWpdb {
 
 	/** @var string */
 	public $last_result_query = '';
-
-	/** @var string */
-	public $last_var_query = '';
 
 	/** @var list<mixed> */
 	private $last_prepare_args = [];
@@ -1091,12 +1089,13 @@ class FakePreviewShareWpdb {
 
 	public function query( string $query ) {
 		$this->last_result_query = $query;
-		$this->last_var_query = '';
 		if ( false !== strpos( $query, 'SELECT pm.meta_id FROM' ) ) {
 			$this->last_result = [];
 			return 0;
 		}
 		if ( false !== strpos( $query, 'SELECT COUNT(*) AS total' ) ) {
+			++$this->count_calls;
+			$this->last_var_args = $this->last_prepare_args;
 			if ( $this->fail_count ) {
 				$this->last_result = [ (object) [ 'total' => 97 ] ];
 				return false;
@@ -1106,6 +1105,7 @@ class FakePreviewShareWpdb {
 		}
 		if ( false !== strpos( $query, 'SELECT pm.post_id, pm.meta_key, pm.meta_value' ) ) {
 			++$this->fast_list_calls;
+			$this->last_result_args = $this->last_prepare_args;
 			if ( $this->fail_list ) {
 				$this->last_result = [ (object) [ 'post_id' => 999, 'meta_key' => '_previewshare_token:stale', 'meta_value' => '' ] ];
 				return false;
@@ -1123,40 +1123,6 @@ class FakePreviewShareWpdb {
 	/**
 	 * @return list<array<string,mixed>>
 	 */
-	public function get_results( string $query, string $output ): array {
-		unset( $output );
-		$this->last_error = '';
-
-		$this->get_results_calls++;
-		$this->last_result_query = $query;
-		$this->last_var_query    = '';
-		$this->last_result_args = $this->last_prepare_args;
-		if ( $this->fail_list ) { $this->last_error = 'simulated list query failure'; return []; }
-
-		$pagination_index = false !== strpos( $query, '<= %d' ) || false !== strpos( $query, '> %d' ) ? 3 : 2;
-		$per_page         = isset( $this->last_prepare_args[ $pagination_index ] ) ? (int) $this->last_prepare_args[ $pagination_index ] : 50;
-		$offset           = isset( $this->last_prepare_args[ $pagination_index + 1 ] ) ? (int) $this->last_prepare_args[ $pagination_index + 1 ] : 0;
-
-		return array_slice( $this->matching_rows(), $offset, $per_page );
-	}
-
-	public function get_var( string $query ): ?int {
-		$this->last_error = '';
-		$this->get_var_calls++;
-		$this->last_var_query = $query;
-		$this->last_result_query = '';
-		$this->last_var_args = $this->last_prepare_args;
-		if ( $this->fail_count && ! str_contains( $query, 'NOT COALESCE' ) ) { $this->last_error = 'simulated count query failure'; return null; }
-		if ( str_contains( $query, 'NOT COALESCE' ) ) {
-			return null;
-		}
-
-		return count( $this->matching_rows() );
-	}
-
-	/**
-	 * @return list<array<string,mixed>>
-	 */
 	private function matching_rows(): array {
 		$rows = array_values(
 			array_filter(
@@ -1169,11 +1135,11 @@ class FakePreviewShareWpdb {
 			)
 		);
 
-		if ( false === strpos( $this->last_result_query . $this->last_var_query, 'CAST(SUBSTRING' ) ) {
+		if ( false === strpos( $this->last_result_query, 'CAST(SUBSTRING' ) ) {
 			return $rows;
 		}
 
-		$status = false !== strpos( $this->last_result_query . $this->last_var_query, '<= %d' ) ? 'expired' : ( false !== strpos( $this->last_result_query . $this->last_var_query, '> %d' ) ? 'active' : 'revoked' );
+		$status = false !== strpos( $this->last_result_query, '<= %d' ) ? 'expired' : ( false !== strpos( $this->last_result_query, '> %d' ) ? 'active' : 'revoked' );
 
 		return array_values(
 			array_filter(

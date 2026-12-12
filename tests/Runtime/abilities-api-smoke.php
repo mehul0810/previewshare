@@ -464,6 +464,28 @@ previewshare_abilities_runtime_assert(
 	'Inventory response exposes a raw preview token.'
 );
 
+// The admin cursor and the Abilities inventory must agree on the same rows.
+$read_page = static function ( string $cursor ) {
+	$request = new WP_REST_Request( 'GET', '/previewshare/v1/tokens' );
+	$request->set_query_params( [ 'per_page' => 4, 'cursor' => $cursor ] );
+	return rest_do_request( $request );
+};
+$cursor_page = $read_page( 'start' );
+previewshare_abilities_runtime_assert_status( $cursor_page, 200, 'First inventory page' );
+$first = $cursor_page->get_data();
+previewshare_abilities_runtime_assert(
+	5 === $first['total'] && 4 === count( $first['items'] ) && ! empty( $first['next_cursor'] ),
+	'First cursor page did not return the expected total or continuation.'
+);
+$second_page = $read_page( $first['next_cursor'] );
+previewshare_abilities_runtime_assert_status( $second_page, 200, 'Final inventory page' );
+$last = $second_page->get_data();
+previewshare_abilities_runtime_assert(
+	null === $last['next_cursor'] && 5 === $last['total']
+		&& array_column( $inventory['items'], 'token_id' ) === array_column( array_merge( $first['items'], $last['items'] ), 'id' ),
+	'Cursor and numbered pages have different order, membership or totals.'
+);
+
 $malformed_revoke_response = previewshare_abilities_runtime_request(
 	'DELETE',
 	'/wp-abilities/v1/abilities/previewshare/revoke-preview-link/run',
@@ -495,6 +517,13 @@ previewshare_abilities_runtime_assert(
 	'Revocation response exposes the raw preview token.'
 );
 
+$stale = $read_page( $first['next_cursor'] );
+previewshare_abilities_runtime_assert_status( $stale, 409, 'Continuation after revocation' );
+previewshare_abilities_runtime_assert(
+	'previewshare_inventory_changed' === $stale->get_data()['code'],
+	'Revoking a previously returned link must invalidate the continuation even when totals match.'
+);
+
 echo 'PREVIEWSHARE_ABILITIES_RUNTIME_RECEIPT=' . wp_json_encode(
 	[
 		'assertions' => [
@@ -509,6 +538,7 @@ echo 'PREVIEWSHARE_ABILITIES_RUNTIME_RECEIPT=' . wp_json_encode(
 			'editor_owner_post_revocation',
 			'malformed_token_identifier_rejected',
 			'administrator_inventory_redacted',
+			'cursor_page_parity_and_revocation',
 			'status_filtered_page_count',
 			'expired_revoked_precedence',
 			'utf8_serialized_marker_label',
