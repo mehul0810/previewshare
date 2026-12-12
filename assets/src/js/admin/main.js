@@ -11,10 +11,11 @@ import {
 	PluginPreviewMenuItem,
 } from '@wordpress/editor';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Fragment, useState, useEffect } from '@wordpress/element';
+import { Fragment, useState, useEffect, useRef } from '@wordpress/element';
 import { select as selectData, useSelect, useDispatch } from '@wordpress/data';
 import { Button, ToggleControl, TextControl } from './wp-components';
 import { copy } from '@wordpress/icons';
+import { preserveSharingOnEditorSave } from './editor-save';
 import {
 	canGeneratePreview as canGeneratePreviewForState,
 	getStatusLabel,
@@ -43,11 +44,17 @@ const responseLabels = {
 	comment: __( 'Commented', 'previewshare' ),
 };
 
-const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
-	const [ expanded, setExpanded ] = useState( false );
+const ReviewLinkControls = ( {
+	link,
+	postId,
+	onPolicySaved,
+	notify,
+	expanded,
+	onToggle,
+} ) => {
 	const [ busy, setBusy ] = useState( false );
 	const [ state, setState ] = useState( 'pending' );
-	const [ history, setHistory ] = useState( [] );
+	const [ history, setHistory ] = useState( null );
 	const [ page, setPage ] = useState( 1 );
 	const [ hasMore, setHasMore ] = useState( false );
 
@@ -73,7 +80,7 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			setHistory( ( previous ) =>
 				nextPage === 1
 					? result.history
-					: [ ...previous, ...result.history ]
+					: [ ...( previous || [] ), ...result.history ]
 			);
 			setPage( nextPage );
 			setHasMore( result.history.length === 50 );
@@ -86,6 +93,14 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			setBusy( false );
 		}
 	};
+
+	useEffect( () => {
+		if ( expanded ) {
+			loadHistory();
+		}
+		// Reload an open review when the link list remounts after a sharing change.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ expanded, postId, link.id ] );
 
 	const setPolicy = async ( key, value ) => {
 		setBusy( true );
@@ -142,12 +157,7 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			<Button
 				variant="link"
 				aria-expanded={ expanded }
-				onClick={ () => {
-					setExpanded( ! expanded );
-					if ( ! expanded ) {
-						loadHistory();
-					}
-				} }
+				onClick={ () => onToggle( link.id ) }
 			>
 				{ expanded
 					? __( 'Hide review', 'previewshare' )
@@ -179,20 +189,22 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 							}
 						/>
 					) }
-					<p
-						className="previewshare-panel__review-state"
-						role="status"
-					>
-						{ reviewStateLabels[ state ] ||
-							reviewStateLabels.pending }
-					</p>
+					{ history && (
+						<p
+							className="previewshare-panel__review-state"
+							role="status"
+						>
+							{ reviewStateLabels[ state ] ||
+								reviewStateLabels.pending }
+						</p>
+					) }
 					<p className="description">
 						{ __(
 							'While PreviewShare is active, responses and reviewer identity are removed after 90 days. Revoking the link stops new responses and keeps existing history. Deactivating or uninstalling PreviewShare stops cleanup and leaves existing records in the site database.',
 							'previewshare'
 						) }
 					</p>
-					{ history.length > 0 ? (
+					{ history?.length > 0 ? (
 						<ol className="previewshare-panel__review-history">
 							{ history.map( ( response ) => (
 								<li key={ response.id }>
@@ -251,7 +263,9 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 							) ) }
 						</ol>
 					) : (
-						<p>{ __( 'No responses yet.', 'previewshare' ) }</p>
+						history && (
+							<p>{ __( 'No responses yet.', 'previewshare' ) }</p>
+						)
 					) }
 					{ hasMore && (
 						<Button
@@ -270,7 +284,14 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 const PreviewSharePanel = () => {
 	const [ previewUrl, setPreviewUrl ] = useState( '' );
 	const [ tokenMeta, setTokenMeta ] = useState( null );
-	const [ isGenerating, setIsGenerating ] = useState( false );
+	// Keep only the open link IDs when metadata is discarded. Review content
+	// must come from a fresh request for the confirmed link and post.
+	const [ openReviews, setOpenReviews ] = useState( {} );
+	const [ linkAction, setLinkAction ] = useState( '' );
+	const [ sharingNeedsRefresh, setSharingNeedsRefresh ] = useState( false );
+	const actionPending = useRef( false );
+	const tokenRequest = useRef( 0 );
+	const isGenerating = linkAction === 'generate';
 	const [ linkLabel, setLinkLabel ] = useState( '' );
 	const [ responsesEnabled, setResponsesEnabled ] = useState( false );
 	const [ identityRequired, setIdentityRequired ] = useState( false );
@@ -278,7 +299,6 @@ const PreviewSharePanel = () => {
 		postId,
 		postType,
 		postStatus,
-		metaValue,
 		isEnabled,
 		ttlHours,
 		isSavingPost,
@@ -302,7 +322,6 @@ const PreviewSharePanel = () => {
 			postId: currentPostId,
 			postType: currentPostType,
 			postStatus: resolvedPostStatus || '',
-			metaValue: currentMeta,
 			isEnabled: currentMeta._previewshare_enabled === true,
 			ttlHours:
 				rawTtl === undefined || rawTtl === null || rawTtl === ''
@@ -328,7 +347,7 @@ const PreviewSharePanel = () => {
 	} );
 
 	useEffect( () => {
-		if ( canGeneratePreview ) {
+		if ( canGeneratePreview && ! actionPending.current ) {
 			fetchTokenMeta();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -346,10 +365,7 @@ const PreviewSharePanel = () => {
 	};
 
 	const fetchTokenMeta = async () => {
-		if ( ! postId ) {
-			setTokenMeta( null );
-			return;
-		}
+		const request = ++tokenRequest.current;
 
 		try {
 			const options = {
@@ -363,50 +379,55 @@ const PreviewSharePanel = () => {
 			}
 
 			const res = await wp.apiFetch( options );
+			if (
+				request !== tokenRequest.current ||
+				selectData( 'core/editor' ).getCurrentPostId() !== postId
+			) {
+				return null;
+			}
 			setTokenMeta( res );
 			return res;
 		} catch {
-			setTokenMeta( null );
 			return null;
 		}
 	};
 
-	const handleToggleChange = async ( enabled ) => {
-		if ( enabled && ! canGeneratePreview ) {
-			return;
+	const startLinkAction = ( action ) => {
+		if ( actionPending.current ) {
+			return false;
 		}
-
-		editPost( {
-			meta: {
-				...metaValue,
-				_previewshare_enabled: enabled,
-			},
-		} );
-
-		if ( enabled ) {
-			await generatePreviewUrl( { copy: true } );
-		} else {
-			await revokePreviewUrl();
-		}
+		actionPending.current = true;
+		setLinkAction( action );
+		return true;
 	};
 
-	const handleTtlChange = ( val ) => {
-		const normalized = normalizeTtlHours( val );
+	const finishLinkAction = () => {
+		actionPending.current = false;
+		setLinkAction( '' );
+	};
 
+	const toggleReview = ( id ) => {
+		setOpenReviews( ( current ) => ( {
+			...current,
+			[ id ]: ! current[ id ],
+		} ) );
+	};
+
+	const handleToggleChange = ( enabled ) =>
+		enabled ? generatePreviewUrl( { copy: true } ) : revokePreviewUrl();
+
+	const handleTtlChange = ( val ) => {
 		editPost( {
 			meta: {
-				...metaValue,
-				_previewshare_ttl_hours: normalized,
+				_previewshare_ttl_hours: normalizeTtlHours( val ),
 			},
 		} );
 	};
 
 	const generatePreviewUrl = async ( options = {} ) => {
-		if ( ! canGeneratePreview || isGenerating ) {
+		if ( ! canGeneratePreview || ! startLinkAction( 'generate' ) ) {
 			return null;
 		}
-
-		setIsGenerating( true );
 
 		try {
 			const fetchOptions = {
@@ -432,45 +453,67 @@ const PreviewSharePanel = () => {
 			}
 
 			const response = await wp.apiFetch( fetchOptions );
-
-			if ( response && response.url ) {
-				setPreviewUrl( response.url );
-				setLinkLabel( '' );
-				editPost( {
-					meta: {
-						...metaValue,
-						_previewshare_enabled: true,
-					},
-				} );
-				await fetchTokenMeta();
-
-				if ( options.copy ) {
-					await copyUrl( response.url );
-				}
-
-				notify(
-					'success',
-					__( 'Preview link generated.', 'previewshare' )
-				);
-				return response.url;
+			if ( ! response?.url ) {
+				throw new Error( 'Generation did not return a preview URL.' );
 			}
 
-			setPreviewUrl( '' );
+			setPreviewUrl( response.url );
+			setLinkLabel( ( current ) =>
+				current === linkLabel ? '' : current
+			);
+			setTokenMeta( null );
+			await refreshSharingState();
+
+			if ( options.copy ) {
+				await copyUrl( response.url );
+			}
+
+			notify(
+				'success',
+				__( 'Preview link generated.', 'previewshare' )
+			);
+			return response.url;
 		} catch {
-			setPreviewUrl( '' );
 			notify(
 				'error',
 				__( 'Preview link could not be generated.', 'previewshare' )
 			);
 		} finally {
-			setIsGenerating( false );
+			finishLinkAction();
 		}
 
 		return null;
 	};
 
+	const refreshSharingState = async () => {
+		const refreshed = await fetchTokenMeta();
+		if ( ! refreshed ) {
+			setSharingNeedsRefresh( true );
+			notify(
+				'warning',
+				__(
+					'Preview sharing status could not be refreshed.',
+					'previewshare'
+				)
+			);
+			return;
+		}
+		setSharingNeedsRefresh( false );
+	};
+
+	const retrySharingRefresh = async () => {
+		if ( ! startLinkAction( 'refresh' ) ) {
+			return;
+		}
+		try {
+			await refreshSharingState();
+		} finally {
+			finishLinkAction();
+		}
+	};
+
 	const revokePreviewUrl = async () => {
-		if ( ! postId ) {
+		if ( ! postId || ! startLinkAction( 'revoke' ) ) {
 			return;
 		}
 
@@ -493,27 +536,24 @@ const PreviewSharePanel = () => {
 				);
 			}
 
-			await wp.apiFetch( fetchOptions );
+			const result = await wp.apiFetch( fetchOptions );
+			if ( result?.revoked !== true ) {
+				throw new Error( 'Revocation was not confirmed.' );
+			}
 			// The old URL is no longer usable. Keep sharing enabled if a
 			// link created concurrently survived the server's snapshot.
 			setPreviewUrl( '' );
-			const refreshed = await fetchTokenMeta();
-			if ( refreshed?.meta?.active_count === 0 ) {
-				editPost( {
-					meta: {
-						...selectData( 'core/editor' ).getEditedPostAttribute(
-							'meta'
-						),
-						_previewshare_enabled: false,
-					},
-				} );
-			}
+			setTokenMeta( null );
+			setSharingNeedsRefresh( true );
 			notify( 'success', __( 'Preview links revoked.', 'previewshare' ) );
+			await refreshSharingState();
 		} catch {
 			notify(
 				'error',
 				__( 'Preview links could not be revoked.', 'previewshare' )
 			);
+		} finally {
+			finishLinkAction();
 		}
 	};
 
@@ -552,6 +592,9 @@ const PreviewSharePanel = () => {
 			: [];
 	const activeCount =
 		tokenMeta && tokenMeta.meta ? tokenMeta.meta.active_count || 0 : 0;
+	const sharingEnabled = tokenMeta
+		? activeCount > 0 && tokenMeta.sharing_enabled !== false
+		: !! previewUrl || isEnabled;
 	const diagnostic =
 		tokenMeta && tokenMeta.diagnostic ? tokenMeta.diagnostic : null;
 
@@ -561,7 +604,7 @@ const PreviewSharePanel = () => {
 				<PluginPreviewMenuItem
 					icon="external"
 					onClick={ () => generatePreviewUrl( { copy: true } ) }
-					disabled={ ! canGeneratePreview || isGenerating }
+					disabled={ ! canGeneratePreview || !! linkAction }
 				>
 					{ __( 'Generate public preview link', 'previewshare' ) }
 				</PluginPreviewMenuItem>
@@ -574,15 +617,31 @@ const PreviewSharePanel = () => {
 			>
 				<div className="previewshare-panel__body">
 					<div className="previewshare-panel__toggle">
-						<ToggleControl
-							label={ __(
-								'Enable Public Preview',
-								'previewshare'
-							) }
-							checked={ isEnabled || activeCount > 0 }
-							disabled={ ! canGeneratePreview && ! isEnabled }
-							onChange={ handleToggleChange }
-						/>
+						{ sharingNeedsRefresh ? (
+							<Button
+								variant="secondary"
+								disabled={ !! linkAction }
+								onClick={ retrySharingRefresh }
+							>
+								{ __(
+									'Refresh sharing status',
+									'previewshare'
+								) }
+							</Button>
+						) : (
+							<ToggleControl
+								label={ __(
+									'Enable Public Preview',
+									'previewshare'
+								) }
+								checked={ sharingEnabled }
+								disabled={
+									!! linkAction ||
+									( ! canGeneratePreview && ! sharingEnabled )
+								}
+								onChange={ handleToggleChange }
+							/>
+						) }
 					</div>
 					{ ! canGeneratePreview && (
 						<p className="description previewshare-panel__notice">
@@ -659,17 +718,18 @@ const PreviewSharePanel = () => {
 						<Button
 							variant="primary"
 							isBusy={ isGenerating }
-							disabled={ isGenerating || ! canGeneratePreview }
+							disabled={ !! linkAction || ! canGeneratePreview }
 							onClick={ () =>
 								generatePreviewUrl( { copy: true } )
 							}
 						>
 							{ __( 'Generate & copy', 'previewshare' ) }
 						</Button>
-						{ activeCount > 0 && (
+						{ ( activeCount > 0 || previewUrl ) && (
 							<Button
 								variant="secondary"
 								isDestructive
+								disabled={ !! linkAction }
 								onClick={ revokePreviewUrl }
 							>
 								{ __( 'Revoke all', 'previewshare' ) }
@@ -696,7 +756,7 @@ const PreviewSharePanel = () => {
 								) }
 								showTooltip={ true }
 								onClick={ copyToClipboard }
-								disabled={ isGenerating }
+								disabled={ !! linkAction }
 							/>
 						</div>
 					) }
@@ -715,10 +775,11 @@ const PreviewSharePanel = () => {
 								) }
 							</h3>
 							<ul className="previewshare-panel__links-list">
+								{ /* A status change must reload open history even when React batches both metadata updates. */ }
 								{ links.slice( 0, 5 ).map( ( link ) => (
 									<li
 										className="previewshare-panel__link-item"
-										key={ link.id }
+										key={ `${ postId }:${ link.id }:${ link.status }` }
 									>
 										<span className="previewshare-panel__link-label">
 											{ formatPreviewLabel(
@@ -751,6 +812,10 @@ const PreviewSharePanel = () => {
 										<ReviewLinkControls
 											link={ link }
 											postId={ postId }
+											expanded={
+												!! openReviews[ link.id ]
+											}
+											onToggle={ toggleReview }
 											onPolicySaved={ fetchTokenMeta }
 											notify={ notify }
 										/>
@@ -764,6 +829,8 @@ const PreviewSharePanel = () => {
 		</Fragment>
 	);
 };
+
+window.wp?.apiFetch?.use?.( preserveSharingOnEditorSave );
 
 registerPlugin( 'previewshare', {
 	render: PreviewSharePanel,

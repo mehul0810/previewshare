@@ -586,6 +586,7 @@ class AdminActionsTest extends TestCase {
 		Functions\expect( 'PreviewShare\Admin\header' )->with( 'Referrer-Policy: no-referrer', true )->once();
 		Functions\expect( 'PreviewShare\Admin\header' )->with( 'X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex', true )->once();
 		Functions\when( 'esc_html__' )->returnArg( 1 );
+		$this->expect_private_error_headers();
 		Functions\expect( 'wp_die' )
 			->with( '', 'Preview link unavailable', [ 'response' => 404 ] )
 			->once()
@@ -792,6 +793,30 @@ class AdminActionsTest extends TestCase {
 		);
 	}
 
+	private function expect_private_error_headers(): void {
+		$active = null;
+		Functions\when( 'add_filter' )->alias(
+			static function( string $hook, callable $callback ) use ( &$active ): bool {
+				if ( 'nocache_headers' === $hook ) {
+					$active = $callback;
+				}
+				return true;
+			}
+		);
+		Functions\expect( 'remove_filter' )
+			->once()
+			->withArgs(
+				static function( string $hook, callable $callback, int $priority ) use ( &$active ): bool {
+					$legacy  = [ 'Cache-Control' => 'no-cache, must-revalidate, max-age=0' ];
+					$current = [ 'Cache-Control' => 'no-store, private, no-cache' ];
+					return 'nocache_headers' === $hook && 10 === $priority && $active === $callback
+						&& 'no-cache, must-revalidate, max-age=0, no-store, private' === $callback( $legacy )['Cache-Control']
+						&& $current === $callback( $current );
+				}
+			)
+			->andReturn( true );
+	}
+
 	private function mock_preview_failure_functions( string $reason_code, int $post_id ): void {
 		Functions\when( 'esc_html__' )->returnArg( 1 );
 		Functions\when( 'get_option' )->alias(
@@ -810,6 +835,7 @@ class AdminActionsTest extends TestCase {
 			->once()
 			->with( 'previewshare_preview_request_failed', $reason_code, $post_id )
 			->andReturn( null );
+		$this->expect_private_error_headers();
 		Functions\expect( 'wp_die' )
 			->once()
 			->withArgs(

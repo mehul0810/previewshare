@@ -78,16 +78,30 @@ final class PostMetaRow {
 	}
 
 	/**
-	 * Sum each revision chunk using the fixed-width ASCII prefix of the detail.
+	 * Sum the fixed-width ASCII revision without reading the entire link into PHP.
 	 * Older detail rows contribute zero, including after a telemetry-only update.
 	 *
+	 * @param bool $exact_decimal Whether the database supports exact 32-digit decimal sums.
 	 * @return array{string,list<string>} Fixed SQL aggregate with its marker arguments.
 	 */
-	public static function inventory_revision_sums(): array {
+	public static function inventory_revision_sums( bool $exact_decimal = false ): array {
 		$digits        = self::REVISION_CHUNK_DIGITS;
 		$marker        = 'a:11:{' . self::REVISION_MARKER;
 		$marker_length = strlen( $marker );
-		$sums          = [];
+		if ( $exact_decimal ) {
+			// Compare the fixed ASCII serialization marker byte for byte without
+			// running the table's text collation over every matching link.
+			// Keep the result as a decimal string all the way to the cursor hash.
+			$width  = self::REVISION_DIGITS;
+			$offset = $marker_length + 1;
+			return [
+				"COALESCE(SUM(CASE WHEN CAST(LEFT(pm.meta_value, $marker_length) AS BINARY) = %s THEN CAST(SUBSTRING(pm.meta_value, $offset, $width) AS DECIMAL($width,0)) ELSE 0 END), 0)",
+				[ $marker ],
+			];
+		}
+
+		// SQLite would lose low digits in a floating-point sum.
+		$sums = [];
 		for ( $chunk = 0; $chunk < self::REVISION_CHUNKS; ++$chunk ) {
 			$offset = $marker_length + 1 + ( $chunk * $digits );
 			$sums[] = "COALESCE(SUM(CASE WHEN SUBSTRING(pm.meta_value, 1, $marker_length) = %s THEN CAST(SUBSTRING(pm.meta_value, $offset, $digits) AS UNSIGNED) ELSE 0 END), 0)";

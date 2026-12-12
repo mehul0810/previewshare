@@ -92,7 +92,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '20.19.0'
+          # Manual builds can target tags from before the Node pin.
+          node-version: ${{ hashFiles('.nvmrc') == '' && '20.19.0' || '' }}
+          node-version-file: ${{ hashFiles('.nvmrc') != '' && '.nvmrc' || '' }}
           cache: npm
           cache-dependency-path: package-lock.json
 

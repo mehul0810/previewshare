@@ -6,6 +6,43 @@ export function Changelog( { wp, installedVersion, intro } ) {
 	const { Icon } = wp.components;
 	const entries = [
 		{
+			version: '1.1.3',
+			summary: __(
+				'Preview links and reviewer feedback',
+				'previewshare'
+			),
+			items: [
+				__(
+					'Fixed new preview links on sites using Plain or index.php permalinks. Create a new link if an older one opens the homepage.',
+					'previewshare'
+				),
+				__(
+					'Restored private cache headers on unavailable preview pages in older WordPress versions.',
+					'previewshare'
+				),
+				__(
+					'Made large preview link lists load faster on MySQL.',
+					'previewshare'
+				),
+				__(
+					'The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails.',
+					'previewshare'
+				),
+				__(
+					'Fixed missing backslashes in reviewer names and feedback.',
+					'previewshare'
+				),
+				__(
+					'Updated open review histories after revoking a link so recent feedback stays visible.',
+					'previewshare'
+				),
+				__(
+					'Fixed failed link list requests appearing as empty results in the REST and Abilities APIs.',
+					'previewshare'
+				),
+			],
+		},
+		{
 			version: '1.1.2',
 			summary: __( 'Preview link controls', 'previewshare' ),
 			items: [

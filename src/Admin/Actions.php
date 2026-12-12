@@ -343,7 +343,7 @@ class Actions {
 		// Core may clear is_embed before this query becomes singular.
 		$embed = $query->get( 'embed' );
 		if ( $query->is_feed || $query->is_embed || $query->is_trackback || ( '' !== $embed && null !== $embed ) ) {
-			wp_die( '', esc_html__( 'Preview link unavailable', 'previewshare' ), [ 'response' => 404 ] );
+			$this->render_private_message( '', esc_html__( 'Preview link unavailable', 'previewshare' ), 404 );
 		}
 
 		if ( ! is_string( $token ) ) {
@@ -480,12 +480,42 @@ class Actions {
 		 */
 		do_action( 'previewshare_preview_request_failed', $reason_code, $post_id );
 
-		wp_die(
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Message HTML is built from escaped translation strings in get_preview_failure_message().
+		$this->render_private_message(
 			$this->get_preview_failure_message(),
 			esc_html__( 'Preview link unavailable', 'previewshare' ),
-			[ 'response' => 410 ]
+			410
 		);
+	}
+
+	/**
+	 * Preserve private cache directives when WordPress renders a preview message.
+	 *
+	 * @param string $message Escaped message HTML.
+	 * @param string $title   Escaped page title.
+	 * @param int    $status  HTTP response code.
+	 */
+	private function render_private_message( string $message, string $title, int $status ): void {
+		// Older Core calls nocache_headers() again from wp_die() without private/no-store.
+		$nocache_headers_filter = static function ( array $headers ): array {
+			$cache_control = isset( $headers['Cache-Control'] ) ? (string) $headers['Cache-Control'] : '';
+
+			foreach ( [ 'no-store', 'private' ] as $directive ) {
+				if ( ! preg_match( '/(?:^|,)\s*' . preg_quote( $directive, '/' ) . '\s*(?:,|$)/i', $cache_control ) ) {
+					$cache_control .= ( '' !== $cache_control ? ', ' : '' ) . $directive;
+				}
+			}
+
+			$headers['Cache-Control'] = $cache_control;
+			return $headers;
+		};
+		add_filter( 'nocache_headers', $nocache_headers_filter, 10, 1 );
+
+		try {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Callers escape the title and each dynamic value in the message for its HTML context.
+			wp_die( $message, $title, [ 'response' => $status ] );
+		} finally {
+			remove_filter( 'nocache_headers', $nocache_headers_filter, 10 );
+		}
 	}
 
 	/**
@@ -524,9 +554,10 @@ class Actions {
 
 		return new \WP_REST_Response(
 			[
-				'has_token'  => $has_token,
-				'meta'       => $meta,
-				'diagnostic' => $diagnostic,
+				'has_token'       => $has_token,
+				'meta'            => $meta,
+				'diagnostic'      => $diagnostic,
+				'sharing_enabled' => (bool) get_post_meta( $post_id, '_previewshare_enabled', true ),
 			],
 			200
 		);
@@ -734,32 +765,12 @@ class Actions {
 		if ( ! ( $result instanceof \WP_Error ) ) {
 			nocache_headers();
 			header( 'Cache-Control: private, no-store, max-age=0', true );
-			// Older Core calls nocache_headers() again from wp_die() without private/no-store.
-			$nocache_headers_filter = static function ( array $headers ): array {
-				$cache_control = isset( $headers['Cache-Control'] ) ? (string) $headers['Cache-Control'] : '';
-
-				foreach ( [ 'no-store', 'private' ] as $directive ) {
-					if ( ! preg_match( '/(?:^|,)\s*' . preg_quote( $directive, '/' ) . '\s*(?:,|$)/i', $cache_control ) ) {
-						$cache_control .= ( '' !== $cache_control ? ', ' : '' ) . $directive;
-					}
-				}
-
-				$headers['Cache-Control'] = $cache_control;
-				return $headers;
-			};
-			add_filter( 'nocache_headers', $nocache_headers_filter, 10, 1 );
-
 			$message  = '<p>' . esc_html__( 'Copy this preview link before leaving this page.', 'previewshare' ) . '</p>';
 			$message .= '<p><label for="previewshare-generated-url">' . esc_html__( 'Preview link', 'previewshare' ) . '</label><br />';
 			$message .= '<input id="previewshare-generated-url" type="url" readonly class="large-text code" value="' . esc_attr( $result['url'] ) . '" onclick="this.select();" /></p>';
 			$message .= '<p><a href="' . esc_url( $this->get_admin_redirect_url( $post_id ) ) . '">' . esc_html__( 'Back to previous page', 'previewshare' ) . '</a></p>';
 
-			try {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every dynamic value in $message is escaped for its HTML context above.
-				wp_die( $message, esc_html__( 'Preview link generated', 'previewshare' ), [ 'response' => 200 ] );
-			} finally {
-				remove_filter( 'nocache_headers', $nocache_headers_filter, 10 );
-			}
+			$this->render_private_message( $message, esc_html__( 'Preview link generated', 'previewshare' ), 200 );
 		}
 
 		set_transient(

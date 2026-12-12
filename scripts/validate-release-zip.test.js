@@ -145,28 +145,28 @@ describe( 'release ZIP validation', () => {
 		}
 	);
 
-	test( 'rejects wp-env configuration and override files', () => {
-		const { tempDirectory, zipPath } = writeFixtureZip( [
-			'.wp-env.json',
-			'.wp-env.override.json',
-		] );
+	test.each( [ '.nvmrc', '.wp-env.json', '.wp-env.override.json' ] )(
+		'rejects %s in the release ZIP',
+		( filename ) => {
+			const { tempDirectory, zipPath } = writeFixtureZip( [ filename ] );
 
-		try {
-			const result = spawnSync(
-				'bash',
-				[ 'scripts/validate-release-zip.sh', zipPath ],
-				{
-					cwd: process.cwd(),
-					encoding: 'utf8',
-				}
-			);
+			try {
+				const result = spawnSync(
+					'bash',
+					[ 'scripts/validate-release-zip.sh', zipPath ],
+					{
+						cwd: process.cwd(),
+						encoding: 'utf8',
+					}
+				);
 
-			expect( result.status ).toBe( 1 );
-			expect( result.stderr ).toContain(
-				'Release zip contains development-only files.'
-			);
-		} finally {
-			rmSync( tempDirectory, { recursive: true, force: true } );
+				expect( result.status ).toBe( 1 );
+				expect( result.stderr ).toContain(
+					'Release zip contains development-only files.'
+				);
+			} finally {
+				rmSync( tempDirectory, { recursive: true, force: true } );
+			}
 		}
-	} );
+	);
 } );

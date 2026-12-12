@@ -18,7 +18,8 @@ Preview output is rendered through the active theme and WordPress hooks. Themes,
 
 - WordPress 5.8 or later
 - PHP 8.0 or later
-- For source development: Composer 2, Node.js 20.19 or later, npm; Docker for the owned `wp-env` browser/runtime fixtures
+- Run `nvm use` to select the same Node.js version as CI and the release build.
+- For source development: Composer 2, Node.js 24.18 or later, npm; Docker for the owned `wp-env` browser/runtime fixtures
 
 ## Installation
 

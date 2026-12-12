@@ -136,6 +136,35 @@ class LinkInventoryCursorTest extends TestCase {
 		self::assertSame( [ 'rows' => [], 'total' => 0, 'next_cursor' => null ], $result );
 	}
 
+	public function test_one_exact_sum_on_mysql_and_small_integer_sums_on_other_adapters(): void {
+		[ $mysql, $markers ] = PostMetaRow::inventory_revision_sums( true );
+		self::assertSame( 1, substr_count( $mysql, 'SUM(' ) );
+		self::assertSame( 1, substr_count( $mysql, '%s' ) );
+		self::assertSame( [ 'a:11:{s:18:"inventory_revision";s:32:"' ], $markers );
+		self::assertStringContainsString( 'CAST(LEFT(pm.meta_value, 38) AS BINARY) = %s', $mysql );
+		self::assertStringContainsString( 'SUBSTRING(pm.meta_value, 39, 32) AS DECIMAL(32,0)', $mysql );
+
+		[ $portable, $portable_markers ] = PostMetaRow::inventory_revision_sums();
+		self::assertSame( 4, substr_count( $portable, 'SUM(' ) );
+		self::assertSame( array_fill( 0, 4, $markers[0] ), $portable_markers );
+		self::assertStringNotContainsString( 'DECIMAL', $portable );
+		self::assertStringNotContainsString( 'BINARY', $portable );
+	}
+
+	public function test_cursor_caps_the_page_and_reads_only_one_lookahead_row(): void {
+		$db = $GLOBALS['wpdb'];
+		$db->ids = range( 101, 1 );
+		$cursor = new LinkInventoryCursor( '_previewshare_token:' );
+		$page = $cursor->page( 500, 'start' );
+		self::assertSame( range( 101, 2 ), array_column( $page['rows'], 'meta_id' ) );
+		self::assertSame( 101, $db->limit );
+		self::assertSame( 1, $db->queries );
+		$last = $cursor->page( 500, $page['next_cursor'] );
+		self::assertSame( [ 1 ], array_column( $last['rows'], 'meta_id' ) );
+		self::assertNull( $last['next_cursor'] );
+		self::assertSame( 2, $db->queries );
+	}
+
 	public function test_same_count_and_maximum_with_different_membership_requires_refresh(): void {
 		$db = $GLOBALS['wpdb'];
 		$db->ids = [ 4, 3, 1 ];
@@ -163,6 +192,7 @@ class CursorFixtureDatabase {
 	public $failed = false;
 	public $after_read;
 	public $queries = 0;
+	public $limit;
 
 	public function esc_like( string $value ): string { return addcslashes( $value, '_%\\' ); }
 	public function prepare( string $sql, ...$args ): string { return serialize( [ $sql, $args ] ); }
@@ -178,10 +208,14 @@ class CursorFixtureDatabase {
 		[ $sql, $args ] = unserialize( $query );
 		TestCase::assertStringContainsString( 'LEFT JOIN', $sql );
 		TestCase::assertStringContainsString( 'SUM(', $sql );
+		TestCase::assertStringContainsString( 'WHERE p.ID = pm.post_id) <> %s', $sql );
+		TestCase::assertStringContainsString( 'ORDER BY pm.meta_id DESC LIMIT %d', $sql );
+		TestCase::assertStringNotContainsString( 'OFFSET', $sql );
 		TestCase::assertSame( 'a:11:{s:18:"inventory_revision";s:32:"', $args[0] );
 		$has_bound = str_contains( $sql, 'AND pm.meta_id < %d' );
 		$bound = $has_bound ? $args[8] : PHP_INT_MAX;
 		$limit = $args[ $has_bound ? 9 : 8 ];
+		$this->limit = $limit;
 		$ids = array_values( array_filter( $this->ids, static fn( int $id ): bool => $id < $bound ) );
 		rsort( $ids );
 		$sums = [ 0, 0, 0, 0 ];

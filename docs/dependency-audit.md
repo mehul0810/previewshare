@@ -1,5 +1,17 @@
 # Dependency Audit Notes
 
+## Maintaining the development overrides
+
+Some overrides in `package.json` select versions outside their parent's declared range. Recheck them when updating the parent. Remove an override when the parent resolves a compatible fixed version on its own, then repeat the affected check on the minimum supported Node.js version.
+
+| Parent | Override | Behavior to check |
+| --- | --- | --- |
+| `sockjs@0.3.24` | `websocket-driver` | Exchange a message through a local SockJS WebSocket connection. |
+| `@wordpress/scripts` | `adm-zip` | Create a ZIP with `wp-scripts plugin-zip` and verify its contents. |
+| `get-uri@6` | `basic-ftp` | Retrieve a synthetic file from a loopback FTP server through `get-uri`. |
+
+The WordPress test environment uses the named export from `simple-git` 4. Its Playground dependencies require Node.js 24.18 or later. Keep the Node.js version in `.nvmrc` in sync with the lockfile when updating the build. Run the Abilities, MySQL and browser fixtures through the locally installed `wp-env` to test the full upgrade.
+
 ## Historical npm audit snapshot
 
 This section records the review of PR #60 on 2026-09-08. The counts describe the exact lockfile revisions below, not the current dependency graph or present security status.
