@@ -265,8 +265,14 @@ class PreviewController {
 			$rows  = $cursor_page['items'];
 			$total = $cursor_page['total'];
 		} else {
-			$rows  = $this->storage->list_tokens( $per_page, $page );
-			$total = $this->storage->count_tokens();
+			$rows = $this->storage->list_tokens_checked( $per_page, $page );
+			if ( $rows instanceof \WP_Error ) {
+				return $rows;
+			}
+			$total = $this->storage->count_tokens_checked();
+			if ( $total instanceof \WP_Error ) {
+				return $total;
+			}
 		}
 		$post_ids = array_values( array_unique( array_filter( array_map( 'intval', array_column( $rows, 'post_id' ) ) ) ) );
 		if ( $post_ids ) {

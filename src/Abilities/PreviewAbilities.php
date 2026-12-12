@@ -361,13 +361,19 @@ final class PreviewAbilities {
 				++$total;
 			}
 		} elseif ( '' === $status ) {
-			$rows = $this->storage->list_tokens( $per_page, $page );
+			$rows = $this->storage->list_tokens_checked( $per_page, $page );
+			if ( $rows instanceof \WP_Error ) {
+				return $rows;
+			}
 
 			foreach ( $rows as $row ) {
 				$items[] = $this->format_link_list_item( $row, (int) ( $row['post_id'] ?? 0 ) );
 			}
 
-			$total = $this->storage->count_tokens();
+			$total = $this->storage->count_tokens_checked();
+			if ( $total instanceof \WP_Error ) {
+				return $total;
+			}
 		} else {
 			$result = $this->storage->list_tokens_by_status( $status, $per_page, $page );
 			if ( is_wp_error( $result ) ) {

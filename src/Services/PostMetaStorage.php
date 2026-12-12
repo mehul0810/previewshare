@@ -107,6 +107,7 @@ class PostMetaStorage {
 			! $this->update_required_post_meta( $post_id, self::CURRENT_HASH_META_KEY, $hash )
 			|| ! $this->update_required_post_meta( $post_id, self::DETAIL_META_PREFIX . $hash, PostMetaRow::stamp_new_link( $post_id, $links[ $hash ] ) )
 			|| ! $this->update_required_post_meta( $post_id, self::REVERSE_META_PREFIX . $hash, 1 )
+			|| ! $this->enable_sharing( $post_id )
 		) {
 			$this->remove_aggregate_link( $post_id, $hash );
 			delete_post_meta( $post_id, self::DETAIL_META_PREFIX . $hash );
@@ -124,7 +125,6 @@ class PostMetaStorage {
 			return false;
 		}
 
-		update_post_meta( $post_id, '_previewshare_enabled', true );
 		// A bulk revoke can include this detail while generation is publishing it.
 		wp_cache_delete( $post_id, 'post_meta' );
 		if ( ! $this->is_link_active( $this->get_link_detail_record( $post_id, $hash ) ) ) {
@@ -434,7 +434,21 @@ class PostMetaStorage {
 		$per_page = max( 1, min( 100, $per_page ) );
 		$offset   = ( max( 1, $page ) - 1 ) * $per_page;
 
-		return $this->get_link_rows( $per_page, $offset );
+		return $this->get_link_rows( $per_page, $offset ) ?? [];
+	}
+
+	/**
+	 * Read a page while distinguishing query failure from an empty inventory.
+	 *
+	 * @param int $per_page Per-page limit.
+	 * @param int $page Page number.
+	 * @return list<LinkListItem>|\WP_Error
+	 */
+	public function list_tokens_checked( int $per_page = 50, int $page = 1 ) {
+		$per_page = max( 1, min( 100, $per_page ) );
+		$offset   = ( max( 1, $page ) - 1 ) * $per_page;
+		$rows     = $this->get_link_rows( $per_page, $offset );
+		return null === $rows ? $this->inventory_unavailable() : $rows;
 	}
 
 	/**
@@ -462,7 +476,26 @@ class PostMetaStorage {
 	 * @return int
 	 */
 	public function count_tokens(): int {
-		return $this->count_link_rows();
+		return $this->count_link_rows() ?? 0;
+	}
+
+	/**
+	 * Count links while distinguishing a failed query from a zero count.
+	 *
+	 * @return int|\WP_Error
+	 */
+	public function count_tokens_checked() {
+		$count = $this->count_link_rows();
+		return null === $count ? $this->inventory_unavailable() : $count;
+	}
+
+	/**
+	 * Return a safe error when the inventory database query fails.
+	 *
+	 * @return \WP_Error
+	 */
+	private function inventory_unavailable(): \WP_Error {
+		return new \WP_Error( 'previewshare_inventory_unavailable', __( 'Preview link inventory is temporarily unavailable.', 'previewshare' ), [ 'status' => 500 ] );
 	}
 
 	/**
@@ -497,7 +530,7 @@ class PostMetaStorage {
 		$count_result = $wpdb->query( $count_sql );
 		$count_rows   = $wpdb->last_result ?? null;
 		if ( false === $count_result || 1 !== $count_result || ! is_array( $count_rows ) || ! isset( $count_rows[0]->total ) ) {
-			return new \WP_Error( 'previewshare_inventory_unavailable', __( 'Preview link inventory is temporarily unavailable.', 'previewshare' ), [ 'status' => 500 ] );
+			return $this->inventory_unavailable();
 		}
 		$total = max( 0, (int) $count_rows[0]->total );
 
@@ -511,7 +544,7 @@ class PostMetaStorage {
 		$list_result = $wpdb->query( $list_sql );
 		$rows        = $wpdb->last_result ?? null;
 		if ( false === $list_result || ! is_array( $rows ) ) {
-			return new \WP_Error( 'previewshare_inventory_unavailable', __( 'Preview link inventory is temporarily unavailable.', 'previewshare' ), [ 'status' => 500 ] );
+			return $this->inventory_unavailable();
 		}
 
 		return [
@@ -1062,6 +1095,18 @@ class PostMetaStorage {
 	}
 
 	/**
+	 * Enable sharing and verify the actual stored value, including unchanged writes.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return bool
+	 */
+	private function enable_sharing( int $post_id ): bool {
+		update_post_meta( $post_id, '_previewshare_enabled', true );
+		wp_cache_delete( $post_id, 'post_meta' );
+		return (bool) get_post_meta( $post_id, '_previewshare_enabled', true );
+	}
+
+	/**
 	 * Check whether a stored meta value matches an expected value.
 	 *
 	 * @param mixed $stored Stored meta value.
@@ -1128,9 +1173,9 @@ class PostMetaStorage {
 	 *
 	 * @param int $per_page Number of rows to fetch.
 	 * @param int $offset Row offset.
-	 * @return list<LinkListItem>
+	 * @return list<LinkListItem>|null Null when the query fails.
 	 */
-	private function get_link_rows( int $per_page, int $offset ): array {
+	private function get_link_rows( int $per_page, int $offset ): ?array {
 		global $wpdb;
 
 		$like = $wpdb->esc_like( self::DETAIL_META_PREFIX ) . '%';
@@ -1151,8 +1196,8 @@ class PostMetaStorage {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Admin token inventory is bounded and uses the prepared SQL built above.
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
-		if ( ! is_array( $rows ) ) {
-			return [];
+		if ( ! is_array( $rows ) || ! empty( $wpdb->last_error ) ) {
+			return null;
 		}
 
 		return $this->format_link_rows( $rows );
@@ -1161,9 +1206,9 @@ class PostMetaStorage {
 	/**
 	 * Count link detail rows without loading the full inventory.
 	 *
-	 * @return int
+	 * @return int|null Null when the query fails.
 	 */
-	private function count_link_rows(): int {
+	private function count_link_rows(): ?int {
 		global $wpdb;
 
 		$like = $wpdb->esc_like( self::DETAIL_META_PREFIX ) . '%';
@@ -1178,7 +1223,11 @@ class PostMetaStorage {
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Admin token inventory count is a bounded scalar query and uses the prepared SQL built above.
-		return max( 0, (int) $wpdb->get_var( $sql ) );
+		$count = $wpdb->get_var( $sql );
+		if ( null === $count || false === $count || ! empty( $wpdb->last_error ) ) {
+			return null;
+		}
+		return max( 0, (int) $count );
 	}
 
 	/**

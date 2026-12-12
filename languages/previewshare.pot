@@ -621,6 +621,14 @@ msgstr ""
 msgid "Load more responses"
 msgstr ""
 
+#: assets/src/js/admin/main.js:472
+msgid "Preview sharing status could not be refreshed."
+msgstr ""
+
+#: assets/src/js/admin/main.js:604
+msgid "Refresh sharing status"
+msgstr ""
+
 #: assets/src/js/admin/main.js:499
 msgid "Preview links could not be revoked."
 msgstr ""

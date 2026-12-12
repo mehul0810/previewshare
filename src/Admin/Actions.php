@@ -524,9 +524,10 @@ class Actions {
 
 		return new \WP_REST_Response(
 			[
-				'has_token'  => $has_token,
-				'meta'       => $meta,
-				'diagnostic' => $diagnostic,
+				'has_token'       => $has_token,
+				'meta'            => $meta,
+				'diagnostic'      => $diagnostic,
+				'sharing_enabled' => (bool) get_post_meta( $post_id, '_previewshare_enabled', true ),
 			],
 			200
 		);

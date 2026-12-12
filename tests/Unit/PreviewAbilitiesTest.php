@@ -250,7 +250,7 @@ class PreviewAbilitiesTest extends TestCase {
 		$abilities = $this->makeAbilities( $storage );
 		Functions\when( '__' )->returnArg( 1 );
 		Functions\expect( 'current_user_can' )->once()->with( 'manage_options' )->andReturn( true );
-		$storage->shouldReceive( 'list_tokens' )->once()->with( 25, 2 )->andReturn(
+		$storage->shouldReceive( 'list_tokens_checked' )->once()->with( 25, 2 )->andReturn(
 			[
 				[
 					'id'         => str_repeat( 'a', 64 ),
@@ -262,7 +262,7 @@ class PreviewAbilitiesTest extends TestCase {
 				],
 			]
 		);
-		$storage->shouldReceive( 'count_tokens' )->once()->andReturn( 1 );
+		$storage->shouldReceive( 'count_tokens_checked' )->once()->andReturn( 1 );
 
 		$result = $abilities->list_preview_links( [ 'per_page' => 25, 'page' => 2 ] );
 
@@ -270,6 +270,26 @@ class PreviewAbilitiesTest extends TestCase {
 		$this->assertSame( 2, $result['page'] );
 		$this->assertSame( str_repeat( 'a', 64 ), $result['items'][0]['token_id'] );
 		$this->assertSame( 42, $result['items'][0]['post_id'] );
+	}
+
+	/** @dataProvider inventory_failure_stages */
+	public function test_administrator_inventory_propagates_database_errors( string $stage ): void {
+		$storage = Mockery::mock( PostMetaStorage::class );
+		$abilities = $this->makeAbilities( $storage );
+		$error = new WP_Error( 'previewshare_inventory_unavailable', 'Unavailable', [ 'status' => 500 ] );
+		Functions\when( '__' )->returnArg( 1 );
+		Functions\expect( 'current_user_can' )->once()->with( 'manage_options' )->andReturn( true );
+		$storage->shouldReceive( 'list_tokens_checked' )->once()->with( 50, 1 )->andReturn( 'list' === $stage ? $error : [] );
+		if ( 'count' === $stage ) {
+			$storage->shouldReceive( 'count_tokens_checked' )->once()->andReturn( $error );
+		} else {
+			$storage->shouldReceive( 'count_tokens_checked' )->never();
+		}
+		$this->assertSame( $error, $abilities->list_preview_links( [] ) );
+	}
+
+	public function inventory_failure_stages(): array {
+		return [ 'list failure' => [ 'list' ], 'count failure' => [ 'count' ] ];
 	}
 
 	public function test_administrator_status_filter_uses_storage_page_and_filtered_total(): void {

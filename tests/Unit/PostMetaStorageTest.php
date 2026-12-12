@@ -68,13 +68,16 @@ class PostMetaStorageTest extends TestCase {
 		$stored_links = null;
 
 		Functions\expect( 'get_post_meta' )
-			->times( 4 )
+			->times( 5 )
 			->andReturnUsing(
 				static function( int $requested_post_id, string $key, bool $single ) use ( $post_id, $hash, &$stored_links ) {
 					if ( $requested_post_id !== $post_id ) {
 						return null;
 					}
 
+					if ( '_previewshare_enabled' === $key ) {
+						return '1';
+					}
 					if ( '_previewshare_token:' . $hash === $key ) {
 						return $stored_links[ $hash ];
 					}
@@ -719,6 +722,31 @@ class PostMetaStorageTest extends TestCase {
 		$this->assertSame( 1, $fake_wpdb->get_var_calls );
 	}
 
+	public function test_checked_inventory_distinguishes_failures_from_empty_results(): void {
+		global $wpdb;
+		$previous_wpdb = $wpdb ?? null;
+		$fake_wpdb = new FakePreviewShareWpdb( [] );
+		$wpdb = $fake_wpdb;
+		$storage = $this->make_storage();
+
+		try {
+			$fake_wpdb->fail_list = true;
+			$list_error = $storage->list_tokens_checked();
+			$this->assertInstanceOf( \WP_Error::class, $list_error );
+			$this->assertSame( 'previewshare_inventory_unavailable', $list_error->get_error_code() );
+			$fake_wpdb->fail_list = false;
+			$this->assertSame( [], $storage->list_tokens_checked() );
+			$fake_wpdb->fail_count = true;
+			$count_error = $storage->count_tokens_checked();
+			$this->assertInstanceOf( \WP_Error::class, $count_error );
+			$this->assertSame( 'previewshare_inventory_unavailable', $count_error->get_error_code() );
+			$fake_wpdb->fail_count = false;
+			$this->assertSame( 0, $storage->count_tokens_checked() );
+		} finally {
+			$wpdb = $previous_wpdb;
+		}
+	}
+
 	public function test_status_filtered_page_and_count_preserve_status_precedence(): void {
 		global $wpdb;
 
@@ -1097,6 +1125,7 @@ class FakePreviewShareWpdb {
 	 */
 	public function get_results( string $query, string $output ): array {
 		unset( $output );
+		$this->last_error = '';
 
 		$this->get_results_calls++;
 		$this->last_result_query = $query;
@@ -1112,6 +1141,7 @@ class FakePreviewShareWpdb {
 	}
 
 	public function get_var( string $query ): ?int {
+		$this->last_error = '';
 		$this->get_var_calls++;
 		$this->last_var_query = $query;
 		$this->last_result_query = '';

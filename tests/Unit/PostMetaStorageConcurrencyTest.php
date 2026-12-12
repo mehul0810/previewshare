@@ -22,6 +22,7 @@ class PostMetaStorageConcurrencyTest extends TestCase {
 	private $before_cas;
 	private $before_flag_write;
 	private $failed_key;
+	private $pretend_success_key;
 	private $caching_enabled = true;
 	private $previous_db;
 	private $storage;
@@ -43,6 +44,7 @@ class PostMetaStorageConcurrencyTest extends TestCase {
 		} );
 		Functions\when( 'update_post_meta' )->alias( function( int $post_id, string $key, $value, $previous = '' ) {
 			if ( $this->before_update ) { ( $this->before_update )( $key ); }
+			if ( $this->pretend_success_key === $key ) { return true; }
 			// Core constrains UPDATE only for a nonempty previous value.
 			if ( self::POST_ID !== $post_id || $this->failed_key === $key || ( ! empty( $previous ) && ( $this->meta[ $key ] ?? '' ) !== $previous ) ) { return false; }
 			if ( isset( $this->meta[ $key ] ) && $this->meta[ $key ] === $value ) { return false; }
@@ -69,6 +71,28 @@ class PostMetaStorageConcurrencyTest extends TestCase {
 	protected function tearDown(): void {
 		if ( null === $this->previous_db ) { unset( $GLOBALS['wpdb'] ); } else { $GLOBALS['wpdb'] = $this->previous_db; }
 		parent::tearDown();
+	}
+
+	public function test_generation_rolls_back_new_link_when_enabling_sharing_fails(): void {
+		$this->failed_key = '_previewshare_enabled';
+		$this->assertFalse( $this->storage->store_token( self::POST_ID, 'failure', 0 ) );
+		$hash = $this->hash( 'failure' );
+		$this->assertArrayNotHasKey( '_previewshare_token:' . $hash, $this->meta );
+		$this->assertArrayNotHasKey( '_previewshare_token_rev:' . $hash, $this->meta );
+		$this->assertEmpty( $this->storage->get_links_for_post( self::POST_ID ) );
+	}
+
+	public function test_generation_succeeds_when_sharing_was_already_enabled(): void {
+		$this->meta['_previewshare_enabled'] = true;
+		$this->assertTrue( $this->storage->store_token( self::POST_ID, 'already-enabled', 0 ) );
+		$this->assertTrue( $this->meta['_previewshare_enabled'] );
+		$this->assertNotNull( $this->storage->get_link_by_token( 'already-enabled' ) );
+	}
+
+	public function test_generation_verifies_sharing_even_when_a_filter_claims_success(): void {
+		$this->pretend_success_key = '_previewshare_enabled';
+		$this->assertFalse( $this->storage->store_token( self::POST_ID, 'disabled', 0 ) );
+		$this->assertEmpty( $this->storage->get_links_for_post( self::POST_ID ) );
 	}
 
 	/** @dataProvider initial_aggregate_states */
@@ -368,6 +392,13 @@ class PostMetaStorageConcurrencyTest extends TestCase {
 		$this->assertSame( $hash, $this->meta['_previewshare_token_hash'] );
 		$this->assertSame( '1', $this->meta['_previewshare_token_rev:' . $hash] );
 		$this->assertArrayNotHasKey( 'inventory_revision', $this->meta['_previewshare_links'][ $hash ] );
+	}
+
+	public function test_reusing_a_link_does_not_reenable_disabled_sharing(): void {
+		$this->assertTrue( $this->storage->store_token( self::POST_ID, 'shared', 0, 'Initial' ) );
+		$this->meta['_previewshare_enabled'] = false;
+		$this->assertTrue( $this->storage->store_token( self::POST_ID, 'shared', 2, 'Updated' ) );
+		$this->assertFalse( $this->meta['_previewshare_enabled'] );
 	}
 
 	public function test_reusing_a_revoked_token_never_reactivates_it(): void {

@@ -29,8 +29,8 @@ class PreviewControllerTest extends TestCase {
 		$storage = Mockery::mock( PostMetaStorage::class );
 		$controller = $this->makeController( $storage );
 		$storage->shouldReceive( 'list_tokens_by_cursor' )->once()->with( 25, 'start' )->andReturn( [ 'items' => [], 'total' => 1, 'next_cursor' => 'opaque' ] );
-		$storage->shouldReceive( 'list_tokens' )->never();
-		$storage->shouldReceive( 'count_tokens' )->never();
+		$storage->shouldReceive( 'list_tokens_checked' )->never();
+		$storage->shouldReceive( 'count_tokens_checked' )->never();
 		Functions\expect( 'get_current_user_id' )->once()->andReturn( 7 );
 		Functions\expect( 'get_option' )->once()->with( 'previewshare_enable_logging', false )->andReturn( false );
 		$response = $controller->list_tokens( new WP_REST_Request( [ 'per_page' => 25, 'cursor' => 'start' ] ) );
@@ -49,7 +49,7 @@ class PreviewControllerTest extends TestCase {
 		$storage    = Mockery::mock( PostMetaStorage::class );
 		$controller = $this->makeController( $storage );
 
-		$storage->shouldReceive( 'list_tokens' )
+		$storage->shouldReceive( 'list_tokens_checked' )
 			->once()
 			->with( 25, 2 )
 			->andReturn(
@@ -68,7 +68,7 @@ class PreviewControllerTest extends TestCase {
 					],
 				]
 			);
-		$storage->shouldReceive( 'count_tokens' )->once()->andReturn( 1 );
+		$storage->shouldReceive( 'count_tokens_checked' )->once()->andReturn( 1 );
 		Functions\expect( '_prime_post_caches' )->once()->with( [ 42 ], false, false );
 
 		Functions\expect( 'get_post' )
@@ -92,6 +92,24 @@ class PreviewControllerTest extends TestCase {
 		$this->assertSame( 'post', $response->get_data()['items'][0]['post_type'] );
 		$this->assertSame( 'https://example.test/wp-admin/post.php?post=42&action=edit', $response->get_data()['items'][0]['edit_url'] );
 		$this->assertSame( 1, $response->get_data()['total'] );
+	}
+
+	/** @dataProvider inventory_failure_stages */
+	public function test_unfiltered_inventory_returns_database_errors( string $stage ): void {
+		$storage = Mockery::mock( PostMetaStorage::class );
+		$controller = $this->makeController( $storage );
+		$error = new WP_Error( 'previewshare_inventory_unavailable', 'Unavailable', [ 'status' => 500 ] );
+		$storage->shouldReceive( 'list_tokens_checked' )->once()->with( 50, 1 )->andReturn( 'list' === $stage ? $error : [] );
+		if ( 'count' === $stage ) {
+			$storage->shouldReceive( 'count_tokens_checked' )->once()->andReturn( $error );
+		} else {
+			$storage->shouldReceive( 'count_tokens_checked' )->never();
+		}
+		self::assertSame( $error, $controller->list_tokens( new WP_REST_Request( [] ) ) );
+	}
+
+	public function inventory_failure_stages(): array {
+		return [ 'list failure' => [ 'list' ], 'count failure' => [ 'count' ] ];
 	}
 
 	public function test_revoke_by_id_rejects_empty_sanitized_id(): void {
