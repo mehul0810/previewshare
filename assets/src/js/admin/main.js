@@ -44,11 +44,17 @@ const responseLabels = {
 	comment: __( 'Commented', 'previewshare' ),
 };
 
-const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
-	const [ expanded, setExpanded ] = useState( false );
+const ReviewLinkControls = ( {
+	link,
+	postId,
+	onPolicySaved,
+	notify,
+	expanded,
+	onToggle,
+} ) => {
 	const [ busy, setBusy ] = useState( false );
 	const [ state, setState ] = useState( 'pending' );
-	const [ history, setHistory ] = useState( [] );
+	const [ history, setHistory ] = useState( null );
 	const [ page, setPage ] = useState( 1 );
 	const [ hasMore, setHasMore ] = useState( false );
 
@@ -74,7 +80,7 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			setHistory( ( previous ) =>
 				nextPage === 1
 					? result.history
-					: [ ...previous, ...result.history ]
+					: [ ...( previous || [] ), ...result.history ]
 			);
 			setPage( nextPage );
 			setHasMore( result.history.length === 50 );
@@ -87,6 +93,14 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			setBusy( false );
 		}
 	};
+
+	useEffect( () => {
+		if ( expanded ) {
+			loadHistory();
+		}
+		// Reload an open review when the link list remounts after a sharing change.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ expanded, postId, link.id ] );
 
 	const setPolicy = async ( key, value ) => {
 		setBusy( true );
@@ -143,12 +157,7 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 			<Button
 				variant="link"
 				aria-expanded={ expanded }
-				onClick={ () => {
-					setExpanded( ! expanded );
-					if ( ! expanded ) {
-						loadHistory();
-					}
-				} }
+				onClick={ () => onToggle( link.id ) }
 			>
 				{ expanded
 					? __( 'Hide review', 'previewshare' )
@@ -180,20 +189,22 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 							}
 						/>
 					) }
-					<p
-						className="previewshare-panel__review-state"
-						role="status"
-					>
-						{ reviewStateLabels[ state ] ||
-							reviewStateLabels.pending }
-					</p>
+					{ history && (
+						<p
+							className="previewshare-panel__review-state"
+							role="status"
+						>
+							{ reviewStateLabels[ state ] ||
+								reviewStateLabels.pending }
+						</p>
+					) }
 					<p className="description">
 						{ __(
 							'While PreviewShare is active, responses and reviewer identity are removed after 90 days. Revoking the link stops new responses and keeps existing history. Deactivating or uninstalling PreviewShare stops cleanup and leaves existing records in the site database.',
 							'previewshare'
 						) }
 					</p>
-					{ history.length > 0 ? (
+					{ history?.length > 0 ? (
 						<ol className="previewshare-panel__review-history">
 							{ history.map( ( response ) => (
 								<li key={ response.id }>
@@ -252,7 +263,9 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 							) ) }
 						</ol>
 					) : (
-						<p>{ __( 'No responses yet.', 'previewshare' ) }</p>
+						history && (
+							<p>{ __( 'No responses yet.', 'previewshare' ) }</p>
+						)
 					) }
 					{ hasMore && (
 						<Button
@@ -271,6 +284,9 @@ const ReviewLinkControls = ( { link, postId, onPolicySaved, notify } ) => {
 const PreviewSharePanel = () => {
 	const [ previewUrl, setPreviewUrl ] = useState( '' );
 	const [ tokenMeta, setTokenMeta ] = useState( null );
+	// Keep only the open link IDs when metadata is discarded. Review content
+	// must come from a fresh request for the confirmed link and post.
+	const [ openReviews, setOpenReviews ] = useState( {} );
 	const [ linkAction, setLinkAction ] = useState( '' );
 	const [ sharingNeedsRefresh, setSharingNeedsRefresh ] = useState( false );
 	const actionPending = useRef( false );
@@ -388,6 +404,13 @@ const PreviewSharePanel = () => {
 	const finishLinkAction = () => {
 		actionPending.current = false;
 		setLinkAction( '' );
+	};
+
+	const toggleReview = ( id ) => {
+		setOpenReviews( ( current ) => ( {
+			...current,
+			[ id ]: ! current[ id ],
+		} ) );
 	};
 
 	const handleToggleChange = ( enabled ) =>
@@ -752,10 +775,11 @@ const PreviewSharePanel = () => {
 								) }
 							</h3>
 							<ul className="previewshare-panel__links-list">
+								{ /* A status change must reload open history even when React batches both metadata updates. */ }
 								{ links.slice( 0, 5 ).map( ( link ) => (
 									<li
 										className="previewshare-panel__link-item"
-										key={ link.id }
+										key={ `${ postId }:${ link.id }:${ link.status }` }
 									>
 										<span className="previewshare-panel__link-label">
 											{ formatPreviewLabel(
@@ -788,6 +812,10 @@ const PreviewSharePanel = () => {
 										<ReviewLinkControls
 											link={ link }
 											postId={ postId }
+											expanded={
+												!! openReviews[ link.id ]
+											}
+											onToggle={ toggleReview }
 											onPolicySaved={ fetchTokenMeta }
 											notify={ notify }
 										/>

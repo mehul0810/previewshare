@@ -1595,9 +1595,10 @@ test( 'opted-in reviewer responses stay private, follow content versions, and st
 			.click(),
 	] );
 	expect( revokeResponse.status() ).toBe( 200 );
-	await expect(
-		page.locator( '.previewshare-panel__review-history li' )
-	).toHaveCount( 2 );
+	const history = page.locator( '.previewshare-panel__review-history li' );
+	await expect( history ).toHaveCount( 2 );
+	await expect( history.first() ).toBeVisible();
+	await expect( history.last() ).toBeVisible();
 	const rejected = await anonymousContext.request.post(
 		new URL( '/wp-json/previewshare/v1/reviews/submit', baseURL ).toString(),
 		{

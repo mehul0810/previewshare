@@ -210,6 +210,77 @@ describe( 'PreviewShare editor sharing state', () => {
 		expect( editPost ).not.toHaveBeenCalled();
 	} );
 
+	it.each( [ false, true ] )(
+		'refreshes an open review after revocation (retry needed: %s)',
+		async ( retry ) => {
+			let revoked = false;
+			let failRefresh = retry;
+			const history = () =>
+				element.querySelectorAll(
+					'.previewshare-panel__review-history li'
+				);
+			request = async ( { path } ) => {
+				if ( path.startsWith( '/previewshare/v1/reviews/history?' ) ) {
+					const entries = [ 'Keep this comment' ];
+					if ( revoked ) {
+						entries.unshift( 'Last response before revocation' );
+					}
+					return {
+						state: 'commented',
+						history: entries.map( ( comment, index ) => ( {
+							id: entries.length - index,
+							response_type: 'comment',
+							comment,
+							created_at: 1700000000,
+						} ) ),
+					};
+				}
+				if ( path === '/previewshare/v1/v2/revoke' ) {
+					revoked = true;
+					return { revoked: true };
+				}
+				if ( revoked && failRefresh ) {
+					throw new Error( 'Refresh failed' );
+				}
+				const data = tokenMeta( revoked ? 0 : 1 );
+				data.meta.links = [
+					{
+						id: 'original',
+						status: revoked ? 'revoked' : 'active',
+						revoked,
+					},
+				];
+				return data;
+			};
+			await mount();
+			await act( async () =>
+				button( 'Review settings and history' ).click()
+			);
+			expect( history() ).toHaveLength( 1 );
+
+			await act( async () => toggle().click() );
+			expect( toggle() === null ).toBe( retry );
+			expect( button( 'Revoke all' ) ).toBeUndefined();
+			expect( history() ).toHaveLength( retry ? 0 : 2 );
+			if ( retry ) {
+				failRefresh = false;
+				await act( async () =>
+					button( 'Refresh sharing status' ).click()
+				);
+			}
+			expect( toggle().checked ).toBe( false );
+			expect( history() ).toHaveLength( 2 );
+			expect( history()[ 0 ].closest( '[hidden]' ) ).toBeNull();
+			expect( history()[ 0 ].textContent ).toContain(
+				'Last response before revocation'
+			);
+			expect( history()[ 1 ].textContent ).toContain(
+				'Keep this comment'
+			);
+			expect( element.textContent ).toContain( 'Revoked' );
+		}
+	);
+
 	it.each( [ 0, 1 ] )(
 		'recovers the current sharing state after a failed revoke refresh (%i active)',
 		async ( activeCount ) => {
