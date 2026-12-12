@@ -63,6 +63,10 @@ If working against a WordPress Studio site, check CLI availability first and use
 
 The ZIP deliberately omits repository-only guidance and tooling. Keep new root documentation excluded through `.distignore` and verify the generated package when packaging behavior changes.
 
+The [wp-env fixture](.wp-env.json) mounts the checkout. For package acceptance, record the ZIP SHA-256 and compare the files WordPress loads with that ZIP, including `assets/dist` and `vendor`. Use separate disposable sites for fresh activation and a WordPress ZIP replacement over the previous stable version. Before replacement, create a synthetic draft with an active link and a revoked link. Verify their access states survive the update.
+
+On each installed package, create a labeled link with reviewer responses enabled. Open it signed out, request changes, and confirm the editor sees the response on the correct link. Revoke that link and check the same URL in a fresh signed-out session. Expect the generic unavailable response and verify the post is still a draft. Keep usable URLs and response contents out of evidence.
+
 ## Quality and design
 
 Follow the configured WordPress coding standards, escape output, sanitize and validate input, and document public functions and classes. Keep behavior modular and testable. PHP behavior changes require `composer test`; complete relevant syntax, coding-standard, and static-analysis checks. Do not finalize with unhandled plugin PHP errors or warnings.
@@ -81,4 +85,4 @@ For dependency changes, follow [docs/dependency-audit.md](docs/dependency-audit.
 
 ## Release boundary
 
-Keep the mainline-first release process. A 1.1.0 candidate branch or clean local checks do not mean the candidate is published. Protected-branch merges, tag creation, beta/production publication, and deployment require the applicable owner authorization. Do not trigger a release workflow or claim release status from source alone.
+Follow the [mainline-first release process](RELEASE.md). Protected-branch merges, tag creation, beta/production publication, and deployment require the applicable owner authorization. Do not trigger a release workflow or claim release status from source alone.

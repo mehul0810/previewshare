@@ -2,8 +2,6 @@
 
 PreviewShare creates revocable links for reviewing unpublished WordPress content without publishing it or requiring reviewers to create accounts. Anyone holding a valid link can open it, so share it only with the intended reviewers.
 
-This README describes the 1.1.2 source candidate. See [GitHub Releases](https://github.com/mehul0810/previewshare/releases) for published versions and installable downloads.
-
 For branch strategy and the post-release synchronization process, see [RELEASE.md](RELEASE.md).
 
 ## What it does
@@ -24,7 +22,9 @@ Preview output is rendered through the active theme and WordPress hooks. Themes,
 
 ## Installation
 
-For a published installation, download a ZIP from [Releases](https://github.com/mehul0810/previewshare/releases), then in WordPress go to **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, install, and activate it. The source checkout does not contain generated `assets/dist` or Composer `vendor` files and is not itself an installable package until built.
+Install PreviewShare from the [WordPress.org plugin directory](https://wordpress.org/plugins/previewshare/). In your WordPress dashboard, go to **Plugins → Add New Plugin**, search for PreviewShare, select **Install Now**, and activate it.
+
+For manual installation, download the installable plugin ZIP from [GitHub Releases](https://github.com/mehul0810/previewshare/releases). In WordPress, go to **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, install, and activate it. GitHub source archives and a clean source checkout do not contain generated `assets/dist` or Composer `vendor` files and are not installable plugin packages until built.
 
 After activation, open PreviewShare in the WordPress admin. Review the enabled content types and default expiry, then generate a link from a supported post's PreviewShare controls. Send the URL to the reviewer. Revoking the link stops access through that URL; generate and share a replacement when needed.
 
