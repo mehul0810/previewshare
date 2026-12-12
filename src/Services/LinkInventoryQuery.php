@@ -36,7 +36,7 @@ final class LinkInventoryQuery {
 		// Keep the portable integer sums for SQLite and unknown database drop-ins.
 		[ $revisions, $markers ] = PostMetaRow::inventory_revision_sums( 'wpdb' === get_class( $wpdb ) );
 		[ $page, $page_args ]    = $this->keyset( $limit, $before );
-		$source                  = $this->summary_source();
+		$source                  = $this->summary_source() . $this->metadata_ceiling();
 
 		return $this->read(
 			"SELECT inventory.total, inventory.max_id, inventory.id_sum, inventory.revision_sums, link_page.meta_id, link_page.post_id, link_page.meta_key, link_page.meta_value
@@ -119,23 +119,34 @@ final class LinkInventoryQuery {
 	 * @return array{string,list<string|int>}
 	 */
 	private function keyset( int $limit, ?int $before ): array {
-		global $wpdb;
 		$source = $this->page_source();
 		$args   = $this->parameters();
 		if ( null !== $before ) {
 			$source .= ' AND pm.meta_id < %d';
 			$args[]  = $before;
-		} elseif ( 'wpdb' === get_class( $wpdb ) ) {
-			// Give MySQL a primary-key range on the first page too. Without it,
-			// some plans sort every match before LIMIT. The indexed maximum is
-			// inclusive and belongs to this statement, not the cursor checksum.
-			$source .= " AND pm.meta_id <= (SELECT MAX(meta_id) FROM {$wpdb->postmeta})";
+		} else {
+			$source .= $this->metadata_ceiling();
 		}
 		$args[] = $limit;
 		return [
 			"SELECT pm.meta_id, pm.post_id, pm.meta_key, pm.meta_value $source ORDER BY pm.meta_id DESC LIMIT %d",
 			$args,
 		];
+	}
+
+	/**
+	 * Give MySQL a primary-key range for both the summary and first page.
+	 * This can avoid sorting the page or fetching many rows via the post ID
+	 * index. The inclusive maximum comes from this statement's snapshot.
+	 * Only matching link IDs contribute to the cursor.
+	 *
+	 * @return string
+	 */
+	private function metadata_ceiling(): string {
+		global $wpdb;
+		return 'wpdb' === get_class( $wpdb )
+			? " AND pm.meta_id <= (SELECT MAX(meta_id) FROM {$wpdb->postmeta})"
+			: '';
 	}
 
 	/**

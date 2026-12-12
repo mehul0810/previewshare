@@ -141,12 +141,14 @@ class LinkInventoryCursorTest extends TestCase {
 		self::assertSame( 1, substr_count( $mysql, 'SUM(' ) );
 		self::assertSame( 1, substr_count( $mysql, '%s' ) );
 		self::assertSame( [ 'a:11:{s:18:"inventory_revision";s:32:"' ], $markers );
+		self::assertStringContainsString( 'CAST(LEFT(pm.meta_value, 38) AS BINARY) = %s', $mysql );
 		self::assertStringContainsString( 'SUBSTRING(pm.meta_value, 39, 32) AS DECIMAL(32,0)', $mysql );
 
 		[ $portable, $portable_markers ] = PostMetaRow::inventory_revision_sums();
 		self::assertSame( 4, substr_count( $portable, 'SUM(' ) );
 		self::assertSame( array_fill( 0, 4, $markers[0] ), $portable_markers );
 		self::assertStringNotContainsString( 'DECIMAL', $portable );
+		self::assertStringNotContainsString( 'BINARY', $portable );
 	}
 
 	public function test_cursor_caps_the_page_and_reads_only_one_lookahead_row(): void {

@@ -93,8 +93,11 @@ candidate outside approved proof channels.
   rows in one statement. The summary still examines all matching links.
   Standard MySQL and MariaDB connections sum the 32-digit revision as an
   exact decimal. SQLite and other database adapters use four integer sums.
-  Switching between these calculations, including during an upgrade, can
-  trigger a refresh. Finish updating all application servers if this repeats.
+  A cursor issued before an upgrade or by a different adapter can trigger
+  HTTP 409 (`previewshare_inventory_changed`). The admin screen reloads the
+  first page once. Use **Load more links** to continue. If this keeps happening
+  during an upgrade, check that every application server runs the same version
+  and uses the same database adapter.
 
 ## Reviewer submission writes
 

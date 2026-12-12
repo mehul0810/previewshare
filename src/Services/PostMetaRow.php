@@ -89,12 +89,13 @@ final class PostMetaRow {
 		$marker        = 'a:11:{' . self::REVISION_MARKER;
 		$marker_length = strlen( $marker );
 		if ( $exact_decimal ) {
-			// MySQL and MariaDB can sum all four chunks with one prefix check.
+			// Compare the fixed ASCII serialization marker byte for byte without
+			// running the table's text collation over every matching link.
 			// Keep the result as a decimal string all the way to the cursor hash.
 			$width  = self::REVISION_DIGITS;
 			$offset = $marker_length + 1;
 			return [
-				"COALESCE(SUM(CASE WHEN LEFT(pm.meta_value, $marker_length) = %s THEN CAST(SUBSTRING(pm.meta_value, $offset, $width) AS DECIMAL($width,0)) ELSE 0 END), 0)",
+				"COALESCE(SUM(CASE WHEN CAST(LEFT(pm.meta_value, $marker_length) AS BINARY) = %s THEN CAST(SUBSTRING(pm.meta_value, $offset, $width) AS DECIMAL($width,0)) ELSE 0 END), 0)",
 				[ $marker ],
 			];
 		}
