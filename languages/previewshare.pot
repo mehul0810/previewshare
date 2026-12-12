@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-12T09:35:41+00:00\n"
+"POT-Creation-Date: 2026-12-12T09:48:08+00:00\n"
 "Project-Id-Version: PreviewShare 1.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/previewshare\n"
 "X-Domain: previewshare\n"
@@ -17,7 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: previewshare.php:17
 #: src/Abilities/PreviewAbilities.php:88
-#: src/Admin/Actions.php:660
+#: src/Admin/Actions.php:690
 #: src/Admin/Settings.php:42
 #: src/Admin/Settings.php:43
 #: assets/src/js/admin/main.js:614
@@ -49,8 +49,8 @@ msgid "Generate, inventory, and revoke secure PreviewShare links."
 msgstr ""
 
 #: src/Abilities/PreviewAbilities.php:107
-#: src/Admin/Actions.php:693
-#: src/Admin/Actions.php:714
+#: src/Admin/Actions.php:723
+#: src/Admin/Actions.php:744
 msgid "Generate Preview Link"
 msgstr ""
 
@@ -186,149 +186,149 @@ msgid "Cannot edit this post"
 msgstr ""
 
 #: src/Admin/Actions.php:264
-#: src/Admin/Actions.php:516
+#: src/Admin/Actions.php:546
 #: src/functions.php:89
 msgid "PreviewShare is not enabled for this post type"
 msgstr ""
 
 #: src/Admin/Actions.php:346
-#: src/Admin/Actions.php:486
-#: src/Admin/Actions.php:497
+#: src/Admin/Actions.php:485
+#: src/Admin/Actions.php:527
 msgid "Preview link unavailable"
 msgstr ""
 
-#: src/Admin/Actions.php:498
+#: src/Admin/Actions.php:528
 msgid "This preview link can no longer be opened. It may have expired, been revoked, or no longer match available content."
 msgstr ""
 
-#: src/Admin/Actions.php:499
+#: src/Admin/Actions.php:529
 msgid "Please ask the person who sent the link to generate and share a new PreviewShare link."
 msgstr ""
 
-#: src/Admin/Actions.php:511
+#: src/Admin/Actions.php:541
 #: src/functions.php:85
 msgid "Invalid post ID"
 msgstr ""
 
-#: src/Admin/Actions.php:551
+#: src/Admin/Actions.php:581
 msgid "Preview links are unavailable for this content status."
 msgstr ""
 
-#: src/Admin/Actions.php:552
+#: src/Admin/Actions.php:582
 msgid "Move the content to a draft, pending, scheduled, private, or published status before generating a link."
 msgstr ""
 
-#: src/Admin/Actions.php:559
+#: src/Admin/Actions.php:589
 msgid "No active preview link is available for this content."
 msgstr ""
 
-#: src/Admin/Actions.php:560
+#: src/Admin/Actions.php:590
 msgid "Generate a new PreviewShare link and send the new URL to reviewers."
 msgstr ""
 
-#: src/Admin/Actions.php:567
+#: src/Admin/Actions.php:597
 msgid "The latest preview link was revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:568
+#: src/Admin/Actions.php:598
 msgid "Generate a new PreviewShare link before sharing this content again."
 msgstr ""
 
-#: src/Admin/Actions.php:575
+#: src/Admin/Actions.php:605
 msgid "The latest preview link has expired."
 msgstr ""
 
-#: src/Admin/Actions.php:576
+#: src/Admin/Actions.php:606
 msgid "Generate a new PreviewShare link or increase the expiry time before sharing."
 msgstr ""
 
-#: src/Admin/Actions.php:582
+#: src/Admin/Actions.php:612
 msgid "Preview links are available for this content."
 msgstr ""
 
-#: src/Admin/Actions.php:583
+#: src/Admin/Actions.php:613
 msgid "Copy an active link or generate a fresh one when reviewers need access."
 msgstr ""
 
-#: src/Admin/Actions.php:677
+#: src/Admin/Actions.php:707
 msgid "Preview sharing is unavailable for this content."
 msgstr ""
 
 #. translators: %d: Number of active preview links.
-#: src/Admin/Actions.php:689
+#: src/Admin/Actions.php:719
 #, php-format
 msgid "%d active preview link."
 msgid_plural "%d active preview links."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Actions.php:696
+#: src/Admin/Actions.php:726
 msgid "Revoke Active Links"
 msgstr ""
 
-#: src/Admin/Actions.php:698
+#: src/Admin/Actions.php:728
 msgid "The latest preview link is no longer usable. Generate a new link before sharing this content again."
 msgstr ""
 
-#: src/Admin/Actions.php:732
+#: src/Admin/Actions.php:762
 msgid "Admin generated link"
 msgstr ""
 
-#: src/Admin/Actions.php:753
+#: src/Admin/Actions.php:768
 msgid "Copy this preview link before leaving this page."
 msgstr ""
 
-#: src/Admin/Actions.php:754
+#: src/Admin/Actions.php:769
 #: assets/src/js/date-utils.js:68
 #: assets/src/js/settings.js:1389
 msgid "Preview link"
 msgstr ""
 
-#: src/Admin/Actions.php:756
+#: src/Admin/Actions.php:771
 msgid "Back to previous page"
 msgstr ""
 
-#: src/Admin/Actions.php:760
+#: src/Admin/Actions.php:773
 msgid "Preview link generated"
 msgstr ""
 
-#: src/Admin/Actions.php:770
+#: src/Admin/Actions.php:780
 #: assets/src/js/admin/main.js:479
 msgid "Preview link could not be generated."
 msgstr ""
 
-#: src/Admin/Actions.php:802
+#: src/Admin/Actions.php:812
 #: assets/src/js/admin/main.js:548
 msgid "Preview links revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:802
+#: src/Admin/Actions.php:812
 #: src/REST/PreviewController.php:589
 #: assets/src/js/admin/main.js:553
 msgid "Preview links could not be revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:802
+#: src/Admin/Actions.php:812
 msgid "No active preview links were found."
 msgstr ""
 
-#: src/Admin/Actions.php:950
+#: src/Admin/Actions.php:960
 msgid "Draft preview"
 msgstr ""
 
-#: src/Admin/Actions.php:951
+#: src/Admin/Actions.php:961
 msgid "This content is shared privately. Search engines are asked to exclude this preview."
 msgstr ""
 
-#: src/Admin/Actions.php:1081
+#: src/Admin/Actions.php:1091
 msgid "Invalid post."
 msgstr ""
 
-#: src/Admin/Actions.php:1087
+#: src/Admin/Actions.php:1097
 msgid "PreviewShare is not available for this content."
 msgstr ""
 
-#: src/Admin/Actions.php:1091
+#: src/Admin/Actions.php:1101
 msgid "You are not allowed to manage preview links for this content."
 msgstr ""
 
@@ -905,170 +905,174 @@ msgid "Fixed new preview links on sites using Plain or index.php permalinks. Cre
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:19
-msgid "Made large preview link lists load faster on MySQL."
+msgid "Restored private cache headers on unavailable preview pages in older WordPress versions."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:23
-msgid "The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails."
+msgid "Made large preview link lists load faster on MySQL."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:27
-msgid "Fixed missing backslashes in reviewer names and feedback."
+msgid "The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:31
-msgid "Updated open review histories after revoking a link so recent feedback stays visible."
+msgid "Fixed missing backslashes in reviewer names and feedback."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:35
+msgid "Updated open review histories after revoking a link so recent feedback stays visible."
+msgstr ""
+
+#: assets/src/js/settings-changelog.js:39
 msgid "Fixed failed link list requests appearing as empty results in the REST and Abilities APIs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:43
+#: assets/src/js/settings-changelog.js:47
 msgid "Preview link controls"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:45
+#: assets/src/js/settings-changelog.js:49
 msgid "Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:53
+#: assets/src/js/settings-changelog.js:57
 msgid "Safer reviews and faster link management"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:58
+#: assets/src/js/settings-changelog.js:62
 msgid "Fixed false success messages for reviewer responses and preserved edits when a submission needs to be retried."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:62
+#: assets/src/js/settings-changelog.js:66
 msgid "Improved protection against duplicate responses and rechecked link access before accepting feedback."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:66
+#: assets/src/js/settings-changelog.js:70
 msgid "Strengthened preview indexing protections, suppressed browser referrers, and updated a bundled dependency for security."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:70
+#: assets/src/js/settings-changelog.js:74
 msgid "Fixed status-filtered link results and refreshed the inventory when PreviewShare detects changes during pagination."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:74
+#: assets/src/js/settings-changelog.js:78
 msgid "Reduced repeated work when opening previews and browsing links, and made the link inventory lighter on narrower screens."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:78
+#: assets/src/js/settings-changelog.js:82
 msgid "Improved WordPress privacy export and erasure for reviewer responses, including clearer errors and more reliable handling of large batches."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:82
+#: assets/src/js/settings-changelog.js:86
 msgid "Improved recovery from interrupted review writes and cleanup, and made bulk link revocation more efficient."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:86
+#: assets/src/js/settings-changelog.js:90
 msgid "Added WordPress language pack support for the settings screen, editor controls, and preview link messages."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:94
+#: assets/src/js/settings-changelog.js:98
 msgid "Settings and reviewer feedback"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:96
+#: assets/src/js/settings-changelog.js:100
 msgid "Redesigned the settings workspace across all five tabs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:100
+#: assets/src/js/settings-changelog.js:104
 msgid "Polished the admin header, plugin links, Changelog, content-type controls, and preview inventory."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:104
+#: assets/src/js/settings-changelog.js:108
 msgid "Respected WordPress date and time formats, site timezone, and locale in link history."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:108
+#: assets/src/js/settings-changelog.js:112
 msgid "Improved preview-link inventory filters, descriptions, dates, and content IDs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:112
+#: assets/src/js/settings-changelog.js:116
 msgid "Added row actions to revoke access or revoke and delete a preview-link entry, with confirmation before deletion."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:116
+#: assets/src/js/settings-changelog.js:120
 msgid "Added retries for concurrent revocation updates and clearer errors when preview links could not all be revoked."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:120
+#: assets/src/js/settings-changelog.js:124
 msgid "Simplified content type selection with autosaving checkboxes and kept the selected settings tab after refresh."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:124
+#: assets/src/js/settings-changelog.js:128
 msgid "Made release notes easier to scan with version summaries, latest and installed-version labels, and expandable older entries."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:128
+#: assets/src/js/settings-changelog.js:132
 msgid "Added expiring-link status and a fixed 24-hour extension action."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:132
+#: assets/src/js/settings-changelog.js:136
 msgid "Added verified plugin cards in More plugins."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:136
+#: assets/src/js/settings-changelog.js:140
 msgid "Added optional reviewer responses with approval tracking, retries that preserve edits, multilingual feedback limits, and 90-day retention."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:140
+#: assets/src/js/settings-changelog.js:144
 msgid "Improved preview-link security by keeping concurrently generated links visible and revocable and avoiding temporary storage of generated Classic Editor and post-list URLs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:144
+#: assets/src/js/settings-changelog.js:148
 msgid "Kept preview sharing controls available when Classic Editor is selected for an individual post."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:152
+#: assets/src/js/settings-changelog.js:156
 msgid "WordPress compatibility"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:154
+#: assets/src/js/settings-changelog.js:158
 msgid "Validated preview-link editor and admin workflows with WordPress 7.1."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:158
+#: assets/src/js/settings-changelog.js:162
 msgid "Prepared editor controls for the WordPress 7.1 component API."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:166
+#: assets/src/js/settings-changelog.js:170
 msgid "Diagnostics and maintenance"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:168
+#: assets/src/js/settings-changelog.js:172
 msgid "Improved diagnostics, dependency audit coverage, and release automation."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:172
+#: assets/src/js/settings-changelog.js:176
 msgid "Refined WordPress.org metadata and plugin discoverability copy."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:180
+#: assets/src/js/settings-changelog.js:184
 msgid "First release"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:182
+#: assets/src/js/settings-changelog.js:186
 msgid "Added secure preview links for draft, pending, and scheduled content."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:186
+#: assets/src/js/settings-changelog.js:190
 msgid "Added editor controls, multiple links, views, noindex directives, and revocation."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:190
+#: assets/src/js/settings-changelog.js:194
 msgid "Added global settings and hashed token storage in post meta."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:243
+#: assets/src/js/settings-changelog.js:247
 msgid "Latest"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:253
+#: assets/src/js/settings-changelog.js:257
 msgid "Installed"
 msgstr ""
 

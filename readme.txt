@@ -138,6 +138,7 @@ The release artifact includes compiled assets, Composer autoload files, `compose
 
 = 1.1.3 =
 * Fixed new preview links on sites using Plain or index.php permalinks. Create a new link if an older one opens the homepage.
+* Restored private cache headers on unavailable preview pages in older WordPress versions.
 * Made large preview link lists load faster on MySQL.
 * The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails.
 * Fixed missing backslashes in reviewer names and feedback.

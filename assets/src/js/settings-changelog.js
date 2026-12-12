@@ -17,6 +17,10 @@ export function Changelog( { wp, installedVersion, intro } ) {
 					'previewshare'
 				),
 				__(
+					'Restored private cache headers on unavailable preview pages in older WordPress versions.',
+					'previewshare'
+				),
+				__(
 					'Made large preview link lists load faster on MySQL.',
 					'previewshare'
 				),
