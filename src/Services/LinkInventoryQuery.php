@@ -119,11 +119,17 @@ final class LinkInventoryQuery {
 	 * @return array{string,list<string|int>}
 	 */
 	private function keyset( int $limit, ?int $before ): array {
+		global $wpdb;
 		$source = $this->page_source();
 		$args   = $this->parameters();
 		if ( null !== $before ) {
 			$source .= ' AND pm.meta_id < %d';
 			$args[]  = $before;
+		} elseif ( 'wpdb' === get_class( $wpdb ) ) {
+			// Give MySQL a primary-key range on the first page too. Without it,
+			// some plans sort every match before LIMIT. The indexed maximum is
+			// inclusive and belongs to this statement, not the cursor checksum.
+			$source .= " AND pm.meta_id <= (SELECT MAX(meta_id) FROM {$wpdb->postmeta})";
 		}
 		$args[] = $limit;
 		return [

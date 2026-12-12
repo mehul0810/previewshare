@@ -477,6 +477,19 @@ previewshare_abilities_runtime_assert(
 	5 === $first['total'] && 4 === count( $first['items'] ) && ! empty( $first['next_cursor'] ),
 	'First cursor page did not return the expected total or continuation.'
 );
+// The table's highest metadata ID can move independently of the newest link.
+previewshare_abilities_runtime_assert(
+	false !== add_post_meta( $post_id, '_previewshare_fixture_unrelated', $run_identifier ),
+	'Could not insert unrelated metadata between inventory reads.'
+);
+$repeat_page = $read_page( 'start' );
+previewshare_abilities_runtime_assert_status( $repeat_page, 200, 'First inventory page after unrelated metadata' );
+$repeat = $repeat_page->get_data();
+previewshare_abilities_runtime_assert(
+	$first['next_cursor'] === $repeat['next_cursor']
+		&& array_column( $first['items'], 'id' ) === array_column( $repeat['items'], 'id' ),
+	'Unrelated metadata changed the first page or its continuation.'
+);
 $second_page = $read_page( $first['next_cursor'] );
 previewshare_abilities_runtime_assert_status( $second_page, 200, 'Final inventory page' );
 $last = $second_page->get_data();
