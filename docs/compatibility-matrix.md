@@ -7,6 +7,12 @@ must be checked when changing preview behavior or preparing a release.
 
 ## Support Boundary
 
+- Sites using Plain or `index.php` permalinks generate links with the
+  `previewshare_token` query parameter. Sites with URL rewriting keep the
+  existing `/preview/…` path.
+  Treat both forms as private. Exclude both from page caches and redact
+  both from logs. Generate a new link if a previously shared path stops
+  resolving after switching to Plain permalinks.
 - Preview links support post types enabled in PreviewShare settings. On a fresh
   install, PreviewShare enables every public, viewable, non-attachment type
   registered when it initializes, including eligible public custom post types.
@@ -26,7 +32,7 @@ must be checked when changing preview behavior or preparing a release.
 | Public post and page | A valid token resolves the intended unpublished item without publishing it. | `AdminActionsTest::test_maybe_handle_preview_request_sets_main_query_for_valid_draft` | Generate a link for a draft post and a draft page; open each in an anonymous browser context. |
 | Enabled public custom post type | A token resolves the enabled type through its normal single template. | Unit coverage verifies the supported-post-type gate; site smoke is required because templates are site-owned. | Register or enable one public custom post type, generate a link, and verify the expected single template renders. |
 | Draft, pending, future, and private states | The main query includes previewable non-public states only for a valid token. | `AdminActionsTest::test_maybe_handle_preview_request_sets_main_query_for_valid_draft` | Generate one link per available status and verify the preview plus normal anonymous permalink boundary. |
-| Published state | A valid preview URL redirects to the canonical published URL. | No focused published-redirect regression test exists yet. | Publish the content after generating a link and confirm the old preview URL redirects to the canonical permalink. |
+| Published state | A valid preview URL redirects to the canonical published URL. | The browser smoke test checks the published redirect and removal of preview parameters. | Publish the content after generating a link and confirm the old preview URL redirects to the canonical permalink. |
 | Invalid, expired, revoked, or disabled link | The request fails safely without showing private content or raw token data. | `AdminActionsTest` failure-path tests cover revoked, disabled, missing-post, and unsupported-status decisions. | Open an invalid URL, revoke one link, expire one link, and verify each returns the standard unavailable response. |
 | Block editor and Classic Editor | Editors can create/revoke links through the applicable PreviewShare entry point without altering publish state. | JavaScript unit tests cover admin/settings utilities; PHP tests cover the REST permission and response contract. | Generate and revoke a link from the block editor and Classic Editor, checking browser console and notices. |
 | Classic and block themes | The active theme renders its normal single template, with the PreviewShare banner added once. | PHP unit coverage verifies the query and preview-bar rendering guards. | Run the valid-link smoke in one classic and one block theme; verify title, featured image, media, dynamic blocks, and the banner. |

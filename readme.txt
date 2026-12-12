@@ -30,7 +30,7 @@ PreviewShare stores token hashes instead of plain-text tokens, adds noindex/nofo
 = Key features =
 
 * Generate secure public preview links from the block editor, Classic Editor, post list table, or Preview dropdown.
-* Share pretty URLs such as `https://example.com/preview/exampletoken`.
+* Share pretty URLs such as `https://example.com/preview/exampletoken` or use query links with Plain permalinks.
 * Set a default expiration time for preview links from the PreviewShare settings screen.
 * Override the expiration time per post or page.
 * Create multiple labeled preview links for different reviewers.
@@ -137,6 +137,7 @@ The release artifact includes compiled assets, Composer autoload files, `compose
 == Changelog ==
 
 = 1.1.3 =
+* Fixed new preview links on sites using Plain or index.php permalinks. Create a new link if an older one opens the homepage.
 * Made large preview link lists load faster on MySQL.
 * The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails.
 * Fixed missing backslashes in reviewer names and feedback.

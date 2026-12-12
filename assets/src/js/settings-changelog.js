@@ -13,6 +13,10 @@ export function Changelog( { wp, installedVersion, intro } ) {
 			),
 			items: [
 				__(
+					'Fixed new preview links on sites using Plain or index.php permalinks. Create a new link if an older one opens the homepage.',
+					'previewshare'
+				),
+				__(
 					'Made large preview link lists load faster on MySQL.',
 					'previewshare'
 				),

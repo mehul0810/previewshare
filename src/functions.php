@@ -118,8 +118,15 @@ function previewshare_generate_preview_link( int $post_id, ?int $ttl_hours = nul
 		update_post_meta( $post_id, '_previewshare_ttl_hours', $ttl );
 	}
 
+	// Plain and index.php permalinks cannot rely on a /preview/ rewrite.
+	// Pass the same registered query variable directly to WordPress.
+	global $wp_rewrite;
+	$path = isset( $wp_rewrite ) && ! $wp_rewrite->using_mod_rewrite_permalinks()
+		? '/?previewshare_token=' . rawurlencode( $token )
+		: '/preview/' . $token;
+
 	return [
-		'url'       => home_url( '/preview/' . $token ),
+		'url'       => home_url( $path ),
 		'token'     => $token,
 		'ttl_hours' => $ttl,
 	];

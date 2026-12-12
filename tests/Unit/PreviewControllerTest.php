@@ -236,7 +236,20 @@ class PreviewControllerTest extends TestCase {
 		$this->assertTrue( $controller->permission_revoke( new WP_REST_Request() ) );
 	}
 
-	public function test_generate_stores_token_for_supported_previewable_post(): void {
+	/**
+	 * @return array<string,array{bool,string}>
+	 */
+	public static function preview_url_formats(): array {
+		return [
+			'pretty'         => [ true, '/preview/generated-token' ],
+			'plain or index' => [ false, '/?previewshare_token=generated-token' ],
+		];
+	}
+
+	/**
+	 * @dataProvider preview_url_formats
+	 */
+	public function test_generate_stores_token_for_supported_previewable_post( bool $pretty, string $path ): void {
 		$storage       = Mockery::mock( PostMetaStorage::class );
 		$token_service = Mockery::mock( TokenService::class );
 		$controller    = $this->makeController( $storage, $token_service );
@@ -262,8 +275,8 @@ class PreviewControllerTest extends TestCase {
 			->with( 42, '_previewshare_enabled', true );
 		Functions\expect( 'home_url' )
 			->once()
-			->with( '/preview/generated-token' )
-			->andReturn( 'https://example.test/preview/generated-token' );
+			->with( $path )
+			->andReturn( 'https://example.test' . $path );
 
 		$token_service->shouldReceive( 'generate' )->once()->andReturn( 'generated-token' );
 		$storage->shouldReceive( 'get_post_id_by_token' )
@@ -275,18 +288,30 @@ class PreviewControllerTest extends TestCase {
 			->with( 42, 'generated-token', 12, 'Client review', false, false )
 			->andReturn( true );
 
-		$response = $controller->generate(
-			new WP_REST_Request(
-				[
-					'post_id' => 42,
-					'label'   => '<b>Client review</b>',
-				]
-			)
-		);
+		$previous_rewrite      = $GLOBALS['wp_rewrite'] ?? null;
+		$GLOBALS['wp_rewrite'] = Mockery::mock( \WP_Rewrite::class );
+		$GLOBALS['wp_rewrite']->shouldReceive( 'using_mod_rewrite_permalinks' )->once()->andReturn( $pretty );
+
+		try {
+			$response = $controller->generate(
+				new WP_REST_Request(
+					[
+						'post_id' => 42,
+						'label'   => '<b>Client review</b>',
+					]
+				)
+			);
+		} finally {
+			if ( null === $previous_rewrite ) {
+				unset( $GLOBALS['wp_rewrite'] );
+			} else {
+				$GLOBALS['wp_rewrite'] = $previous_rewrite;
+			}
+		}
 
 		$this->assertInstanceOf( WP_REST_Response::class, $response );
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'https://example.test/preview/generated-token', $response->get_data()['url'] );
+		$this->assertSame( 'https://example.test' . $path, $response->get_data()['url'] );
 		$this->assertSame( 'generated-token', $response->get_data()['token'] );
 	}
 

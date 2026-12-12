@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-12T09:28:07+00:00\n"
+"POT-Creation-Date: 2026-12-12T09:35:41+00:00\n"
 "Project-Id-Version: PreviewShare 1.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/previewshare\n"
 "X-Domain: previewshare\n"
@@ -901,170 +901,174 @@ msgid "Preview links and reviewer feedback"
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:15
-msgid "Made large preview link lists load faster on MySQL."
+msgid "Fixed new preview links on sites using Plain or index.php permalinks. Create a new link if an older one opens the homepage."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:19
-msgid "The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails."
+msgid "Made large preview link lists load faster on MySQL."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:23
-msgid "Fixed missing backslashes in reviewer names and feedback."
+msgid "The editor now confirms that sharing is enabled before showing a new link and offers a retry if the status check fails."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:27
-msgid "Updated open review histories after revoking a link so recent feedback stays visible."
+msgid "Fixed missing backslashes in reviewer names and feedback."
 msgstr ""
 
 #: assets/src/js/settings-changelog.js:31
+msgid "Updated open review histories after revoking a link so recent feedback stays visible."
+msgstr ""
+
+#: assets/src/js/settings-changelog.js:35
 msgid "Fixed failed link list requests appearing as empty results in the REST and Abilities APIs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:39
+#: assets/src/js/settings-changelog.js:43
 msgid "Preview link controls"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:41
+#: assets/src/js/settings-changelog.js:45
 msgid "Fixed the block editor showing an outdated preview URL and sharing toggle after revoking all preview links."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:49
+#: assets/src/js/settings-changelog.js:53
 msgid "Safer reviews and faster link management"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:54
+#: assets/src/js/settings-changelog.js:58
 msgid "Fixed false success messages for reviewer responses and preserved edits when a submission needs to be retried."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:58
+#: assets/src/js/settings-changelog.js:62
 msgid "Improved protection against duplicate responses and rechecked link access before accepting feedback."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:62
+#: assets/src/js/settings-changelog.js:66
 msgid "Strengthened preview indexing protections, suppressed browser referrers, and updated a bundled dependency for security."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:66
+#: assets/src/js/settings-changelog.js:70
 msgid "Fixed status-filtered link results and refreshed the inventory when PreviewShare detects changes during pagination."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:70
+#: assets/src/js/settings-changelog.js:74
 msgid "Reduced repeated work when opening previews and browsing links, and made the link inventory lighter on narrower screens."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:74
+#: assets/src/js/settings-changelog.js:78
 msgid "Improved WordPress privacy export and erasure for reviewer responses, including clearer errors and more reliable handling of large batches."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:78
+#: assets/src/js/settings-changelog.js:82
 msgid "Improved recovery from interrupted review writes and cleanup, and made bulk link revocation more efficient."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:82
+#: assets/src/js/settings-changelog.js:86
 msgid "Added WordPress language pack support for the settings screen, editor controls, and preview link messages."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:90
+#: assets/src/js/settings-changelog.js:94
 msgid "Settings and reviewer feedback"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:92
+#: assets/src/js/settings-changelog.js:96
 msgid "Redesigned the settings workspace across all five tabs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:96
+#: assets/src/js/settings-changelog.js:100
 msgid "Polished the admin header, plugin links, Changelog, content-type controls, and preview inventory."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:100
+#: assets/src/js/settings-changelog.js:104
 msgid "Respected WordPress date and time formats, site timezone, and locale in link history."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:104
+#: assets/src/js/settings-changelog.js:108
 msgid "Improved preview-link inventory filters, descriptions, dates, and content IDs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:108
+#: assets/src/js/settings-changelog.js:112
 msgid "Added row actions to revoke access or revoke and delete a preview-link entry, with confirmation before deletion."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:112
+#: assets/src/js/settings-changelog.js:116
 msgid "Added retries for concurrent revocation updates and clearer errors when preview links could not all be revoked."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:116
+#: assets/src/js/settings-changelog.js:120
 msgid "Simplified content type selection with autosaving checkboxes and kept the selected settings tab after refresh."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:120
+#: assets/src/js/settings-changelog.js:124
 msgid "Made release notes easier to scan with version summaries, latest and installed-version labels, and expandable older entries."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:124
+#: assets/src/js/settings-changelog.js:128
 msgid "Added expiring-link status and a fixed 24-hour extension action."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:128
+#: assets/src/js/settings-changelog.js:132
 msgid "Added verified plugin cards in More plugins."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:132
+#: assets/src/js/settings-changelog.js:136
 msgid "Added optional reviewer responses with approval tracking, retries that preserve edits, multilingual feedback limits, and 90-day retention."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:136
+#: assets/src/js/settings-changelog.js:140
 msgid "Improved preview-link security by keeping concurrently generated links visible and revocable and avoiding temporary storage of generated Classic Editor and post-list URLs."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:140
+#: assets/src/js/settings-changelog.js:144
 msgid "Kept preview sharing controls available when Classic Editor is selected for an individual post."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:148
+#: assets/src/js/settings-changelog.js:152
 msgid "WordPress compatibility"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:150
+#: assets/src/js/settings-changelog.js:154
 msgid "Validated preview-link editor and admin workflows with WordPress 7.1."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:154
+#: assets/src/js/settings-changelog.js:158
 msgid "Prepared editor controls for the WordPress 7.1 component API."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:162
+#: assets/src/js/settings-changelog.js:166
 msgid "Diagnostics and maintenance"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:164
+#: assets/src/js/settings-changelog.js:168
 msgid "Improved diagnostics, dependency audit coverage, and release automation."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:168
+#: assets/src/js/settings-changelog.js:172
 msgid "Refined WordPress.org metadata and plugin discoverability copy."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:176
+#: assets/src/js/settings-changelog.js:180
 msgid "First release"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:178
+#: assets/src/js/settings-changelog.js:182
 msgid "Added secure preview links for draft, pending, and scheduled content."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:182
+#: assets/src/js/settings-changelog.js:186
 msgid "Added editor controls, multiple links, views, noindex directives, and revocation."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:186
+#: assets/src/js/settings-changelog.js:190
 msgid "Added global settings and hashed token storage in post meta."
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:239
+#: assets/src/js/settings-changelog.js:243
 msgid "Latest"
 msgstr ""
 
-#: assets/src/js/settings-changelog.js:249
+#: assets/src/js/settings-changelog.js:253
 msgid "Installed"
 msgstr ""
 
